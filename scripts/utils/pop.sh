@@ -79,6 +79,7 @@ source "$UTILS/pop/pu_buttons.sh"
 source "$UTILS/pop/pu_toast.sh"
 source "$UTILS/pop/pu_confirm.sh"
 source "$UTILS/pop/pu_input.sh"
+source "$UTILS/pop/pop_auth.sh"
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
   "$@"
