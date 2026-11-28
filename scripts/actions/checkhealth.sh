@@ -62,7 +62,7 @@ env_chk() {
 }
 
 plug_chk() {
-  local plugd plug enabled start draw plugc=0
+  local entry ui plugd plug enabled start draw plugc=0
   section "Plugins"
   for plugd in "${PLUGINS_D}"/*; do
     [[ -d "$plugd" ]] || continue
@@ -75,11 +75,13 @@ plug_chk() {
       enabled="$(get_opt "$plug" "enabled" "ON")"
       start="$(get_opt "$plug" "start" "init.sh")"
       draw="$(get_opt "$plug" "draw" "${plug}_draw")"
-      [[ -f "$plugd/$start" ]] || { err "${plug^}: ${draw}() not found in $start"; continue; }
-      if grep -qE "^[[:space:]]*${draw}[[:space:]]*\(\)" "$plugd/$start" >/dev/null; then
+      ui="$(get_opt "$plug" "ui" "")" 
+      entry="${ui:-$draw}" 
+      [[ -f "$plugd/$start" ]] || { err "${plug^}: $start not found."; continue; }
+      if grep -qE "^[[:space:]]*${entry}[[:space:]]*\(\)" "$plugd/$start" >/dev/null; then
         ok "$plug (enabled: $enabled)"
       else
-        err "${plug^} not enabled."
+        err "${plug^}: ${entry}() not found in $start."
       fi
     fi
   done
