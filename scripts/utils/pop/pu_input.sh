@@ -12,6 +12,9 @@ source "$UTILS/navigator.sh"
 # shellcheck source=/dev/null
 source "$UTILS/pop.sh"
 
+# Prompt the user for text input in a centered tmux popup (prints input to stdout; returns 1 on cancel)
+# Usage: pu_input <prompt_msg> [initial_value] [popup_title] [btn_labels...]
+# Example: pu_input "Session name:" "default" "Save Session" "Save" "Cancel"
 pu_input() {
   local msg init title labels=()
   msg="${1:-Input:}"
@@ -41,12 +44,15 @@ pu_input() {
 }
 
 pu_input_view() {
-  local inp_row="" inline=0
-  if [[ "$1" == "-r" ]]; then
-    inp_row="$2"
-    inline=1
-    shift 2
-  fi
+  local inp_row="" inline=0 secret=0 out_var=""
+  while [[ "$1" == -* ]]; do
+    case "$1" in
+      -r) inp_row="$2"; inline=1; shift 2 ;;
+      -s) secret=1; shift ;;
+      -v) out_var="$2"; shift 2 ;;
+      *)  break ;;
+    esac
+  done
 
   local msg init labels=()
   msg="${1:-Input}"
@@ -71,14 +77,15 @@ pu_input_view() {
   [[ -n "$buffer" ]] && overwrite=1
 
   draw_field() {
-    local fill_len
+    local fill_len shown="$buffer"
+    (( secret )) && shown="${buffer//?/*}"
 
     if (( overwrite )); then
-      fill_len="$(( field_w - 1 - "${#buffer}" ))"
+      fill_len="$(( field_w - 1 - "${#shown}" ))"
       (( fill_len < 0 )) && fill_len=0
-      printf "\033[${inp_row};${pad}H${BUTTON_BGC}${TEXTC} \033[7m%s\033[27m%*s${RESET}" "$buffer" "$fill_len" ""
+      printf "\033[${inp_row};${pad}H${BUTTON_BGC}${TEXTC} \033[7m%s\033[27m%*s${RESET}" "$shown" "$fill_len" ""
     else
-      printf "\033[${inp_row};${pad}H${BUTTON_BGC}${TEXTC} %-*s${RESET}" "$(( field_w - 1 ))" "$buffer"
+      printf "\033[${inp_row};${pad}H${BUTTON_BGC}${TEXTC} %-*s${RESET}" "$(( field_w - 1 ))" "$shown"
     fi
     
     if [[ "$mode" == "input" ]]; then
@@ -128,7 +135,11 @@ pu_input_view() {
       input)
         case "$key" in
           ENTER)
-            tmux set-buffer -b alpha_input "$buffer"
+            if [[ -n "$out_var" ]]; then
+              printf -v "$out_var" "%s" "$buffer"
+            else
+              tmux set-buffer -b alpha_input "$buffer"
+            fi
             printf "\033[0 q"
             cursor on
             return 0 ;;
@@ -211,7 +222,11 @@ pu_input_view() {
           if (( btn_idx == ${#labels[@]} - 1 )); then
             return 1
           fi
-          tmux set-buffer -b alpha_input "$buffer"
+          if [[ -n "$out_var" ]]; then
+            printf -v "$out_var" "%s" "$buffer"
+          else
+            tmux set-buffer -b alpha_input "$buffer"
+          fi
           return "$(( btn_idx == 0 ? 0 : btn_idx + 1 ))" ;;
         esac
       ;;

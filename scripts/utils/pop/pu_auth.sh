@@ -6,23 +6,19 @@ SCRIPT_PATH="$( readlink -f "${BASH_SOURCE[0]:-$0}" )"
 PLUGIN_ROOT="$( cd "$( dirname "$SCRIPT_PATH" )/../../.." && pwd )"
 UTILS="$PLUGIN_ROOT/scripts/utils"
 
-source "$UTILS/formats.sh"
-source "$UTILS/navigator.sh"
 source "$UTILS/colorizer.sh"
+source "$UTILS/pop/pu_input.sh"
 
 pu_auth() {
   sudo -n -v 2>/dev/null && return 0
-  local t p_width p_height field_w pad btn_row input_row=4
-  p_width="$(tput cols)"
-  p_height="$(tput lines)"
-  field_w="$(( p_width - 8 ))"
-  pad="$(( ( p_width - field_w ) / 2 ))" 
-  btn_row="$(( p_height - 1 ))"
+  local t pw="" rc msg="${1:-Password for $USER:}" 
   for (( t=1; t <= 3; t++ )); do 
-    local mode btm_idx=0 pw=""
-    ac
-    center "$msg"
-    
-    :
+    pu_input_view -s -v pw "$msg" "" "Unlock" "Cancel" || { unset pw; return 1; }
+    printf '%s\n' "$pw" | sudo -S -v 2>/dev/null; rc=$?; unset pw
+    if (( rc == 0 )); then return 0
+    else
+      msg="${FAILC}Incorrect password (${t}/3). Try again:${RESET}"
+    fi
   done
+  return 1
 }

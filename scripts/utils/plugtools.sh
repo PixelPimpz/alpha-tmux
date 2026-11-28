@@ -13,6 +13,7 @@ CATALOG="$CONFIG/catalog.yaml"
 
 source "$UTILS/yqtools.sh"
 source "$UTILS/stepper.sh"
+source "$UTILS/pkgman.sh"
 
 get_opt() {
   local plug="$1" prop="$2" fallback="$3" val
@@ -68,6 +69,17 @@ unit() {
   done
 }
 
+get_deps() {
+  local bin pkg deps dep plug="$1"
+  deps="$(get_opt "$plug" "deps" "")"
+  for dep in $deps; do
+    bin="${dep%%:*}"
+    pkg="${dep#*:}"
+    if ! command -v "$bin" &>/dev/null; then 
+      pkg_install "${pkg}"
+    fi
+  done
+}
 # synchronize 
 sync() {
   local to_install=() to_update=() to_remove=()
@@ -143,6 +155,7 @@ install() {
     desc="$(get_opt "$plug" "desc" "")"
     yq_delete ".installed" "name" "$plug" "$CATALOG"
     yq_add ".installed" "$CATALOG" "name=$plug" "title=$title" "icon=$ico" "repo=$repo" "desc=$desc" 
+    get_deps "$plug"
   done
 }
 
@@ -232,6 +245,7 @@ install_file() {
   desc="$(get_opt "$plug" "desc" "")"
   yq_delete ".installed" "name" "$plug" "$CATALOG"
   yq_add ".installed" "$CATALOG" "name=$plug" "title=$title" "icon=$ico" "repo=local/$plug" "desc=$desc"
+  get_deps "$plug"
   printf "%s\n" "$plug"
 }
 

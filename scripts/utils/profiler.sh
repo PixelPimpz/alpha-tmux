@@ -12,8 +12,9 @@ source "$PLUGIN_ROOT/scripts/utils/stepper.sh"
 CONF="${CONF:-$(get_config -y)}"
 A_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/alpha-tmux"
 
-## Read any property from the currently active profile
-# Usage: get_option "theme" -> "gruvbox-alpha-tmux"
+## Read any property from a profile (defaults to the active profile when <profile> is omitted)
+# Usage: get_option <prop> [fallback] [profile]
+# Example: get_option "theme" "gruvbox-alpha-tmux"
 get_option(){
   local prop="$1" fallback="$2" profile="$3" val
   [[ -f "$CONF" ]] || return 1
@@ -32,8 +33,9 @@ get_option(){
   fi
 }
 
-## Write a property to the currently active profile in-place
-# Usage: set_option "theme" "nord-alpha-tmux"
+## Write a property to a profile in-place (defaults to the active profile when <profile> is omitted)
+# Usage: set_option <prop> <val> [profile]
+# Example: set_option "theme" "nord-alpha-tmux"
 set_option() {
   local prop="$1" val="$2" profile="$3"
   [[ -f "$CONF" ]] || return 1
