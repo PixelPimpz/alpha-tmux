@@ -18,8 +18,13 @@ update_plugin() {
  local dir="$1"
  local name="${dir##*/}"
  local out res
- out="$(cd "$dir" && GIT_TERMINAL_PROMPT=0 git pull 2>&1)"
- res=$?
+  out="$(cd "$dir" && GIT_TERMINAL_PROMPT=0 git pull 2>&1)"
+  res=$?
+
+  if (( res != 0 )) && [[ "$out" == *"local changes"* || "$out" == *"overwritten"* ]]; then
+    out="$(cd "$dir" && GIT_TERMINAL_PROMPT=0 git pull --rebase --autostash 2>&1)"
+    res=$?
+  fi
 
   if (( res != 0 )); then
     printf "%s%-20s %s %s\n" "$pad" "[$name]" "$ICO_FAIL" "${FAILC}Update failed.${RESET}"
