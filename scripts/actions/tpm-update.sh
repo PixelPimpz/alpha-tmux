@@ -21,9 +21,20 @@ update_plugin() {
   out="$(cd "$dir" && GIT_TERMINAL_PROMPT=0 git pull 2>&1)"
   res=$?
 
-  if (( res != 0 )) && [[ "$out" == *"local changes"* || "$out" == *"overwritten"* ]]; then
+  if (( res != 0 )) && [[ "$out" == *"local changes"* || "$out" == *"overwritten"* || "$out" == *"unmerged files"* || "$out" == *"unresolved conflict"* ]]; then
+    git -C "$dir" rebase --abort &>/dev/null
+    git -C "$dir" merge --abort &>/dev/null
     out="$(cd "$dir" && GIT_TERMINAL_PROMPT=0 git pull --rebase --autostash 2>&1)"
     res=$?
+    if (( res != 0 )); then
+      git -C "$dir" rebase --abort &>/dev/null
+      git -C "$dir" merge --abort &>/dev/null
+      local branch
+      branch="$(git -C "$dir" rev-parse --abbrev-ref HEAD 2>/dev/null)"
+      out="$(cd "$dir" && GIT_TERMINAL_PROMPT=0 git fetch origin 2>&1 && git reset --hard "origin/${branch:-main}" 2>&1)"
+      res=$?
+      git -C "$dir" stash clear &>/dev/null
+    fi
   fi
 
   if (( res != 0 )); then
