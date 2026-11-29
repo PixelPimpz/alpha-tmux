@@ -35,3 +35,8 @@ available:
     icon: "plug"
     repo: "PixelPimpz/alpha-tetris"
     desc: "Pure-Bash Tetris in a vertical tmux popup"
+  - name: "alpha-cliamp"
+    title: "Alpha cliamp"
+    icon: "music"
+    repo: "PixelPimpz/alpha-cliamp"
+    desc: "Cliamp music player mini-unit & popup"

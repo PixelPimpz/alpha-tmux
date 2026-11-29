@@ -1,6 +1,6 @@
 name: "qotd"
 title: "QOTD"
-enabled: "ON"
+enabled: "OFF"
 unit: "pre-foot"
 only_main: 1
 start: "init.sh"
