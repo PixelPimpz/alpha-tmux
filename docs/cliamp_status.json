@@ -1,0 +1,56 @@
+{
+  "ok": true,
+  "state": "playing",
+  "track": {
+    "title": "Outer Space",
+    "artist": "Eguana",
+    "genre": "ambient,chillout,downtempo,groove,lounge,sleep",
+    "path": "https://ice2.somafm.com/groovesalad-128-mp3",
+    "stream": true,
+    "stream_title": "Eguana - Outer Space",
+    "station": "SomaFM Groove Salad (128k MP3) [128k] · United States Of America",
+    "realtime": true,
+    "bookmark": true,
+    "provider_meta": {
+      "radio.bitrate": "128",
+      "radio.codec": "MP3",
+      "radio.country": "The United States Of America",
+      "radio.homepage": "https://somafm.com/groovesalad/",
+      "radio.name": "SomaFM Groove Salad (128k MP3)",
+      "radio.state": "California",
+      "radio.url": "https://ice2.somafm.com/groovesalad-128-mp3"
+    }
+  },
+  "total": 9,
+  "visualizer": "Columns",
+  "shuffle": false,
+  "repeat": "Off",
+  "mono": false,
+  "speed": 1,
+  "eq_preset": "Custom",
+  "theme": {
+    "name": "winamp",
+    "bg": "#000000",
+    "accent": "#00FF00",
+    "fg": "#969696",
+    "bright_fg": "#FFFFFF",
+    "green": "#29CE10",
+    "yellow": "#D6B521",
+    "red": "#EF3110"
+  },
+  "eq_bands": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "position": 178.233832199,
+  "volume": 0,
+  "index": 0
+}

@@ -36,6 +36,7 @@ popsizer() {
   printf "%d %d\n" "$w" "$h"
 }
 
+POP_DETACH_KEY="${POP_DETACH_KEY:-M-d}"
 popped() {
   local cmd title size w h dw dh
   cmd="$1"

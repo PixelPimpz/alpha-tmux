@@ -53,6 +53,7 @@ main () {
       printf "\033[u"                               # restore cursor above menu box
     fi
     menus "$current_menu" "$trail" "$depth" "$selected" "$refresh"
+    (( refresh == 1 )) && unit "mid" "$depth"
     (( refresh == 1 )) && unit "pre-foot" "$depth"
     refresh=1
     
@@ -85,6 +86,7 @@ main () {
         ;;
       IGNORE) refresh=0; continue ;;
       *)
+        (( depth == 1 )) && declare -F ac_key >/dev/null && ac_key "$pressed" && continue
         [[ "$pressed" == "ENTER" ]] && pressed="$selected"
         if ! load_button "$pressed" "$current_menu"; then
           tmux status "Key $pressed not recognized."

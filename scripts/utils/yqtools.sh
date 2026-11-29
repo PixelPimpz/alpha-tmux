@@ -21,6 +21,17 @@ yq_each() {
   yq eval "$expr" "$file" 2>/dev/null
 }
 
+# Extract multiple YAML/JSON paths from stdin as tab-separated values
+# Usage: yq_fields ".state" ".track.artist" ".track.title" <<< "$json"
+yq_fields() {
+  local expr="" f
+  for f in "$@"; do
+    [[ -n "$expr" ]] && expr+=", "
+    expr+="(${f} // \"\")"
+  done
+  yq eval "[${expr}] | @tsv" - 2>/dev/null
+}
+
 # Write a value to a YAML file in-place
 # Usage: yq_set ".Profiles[0].theme" "nord" "$CONFIG_FILE"
 yq_set() {

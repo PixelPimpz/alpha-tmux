@@ -19,7 +19,7 @@ TARGET="${1:-:0.0}"
 main() {
   local startup proj 
   startup="$(get_option "startup" "last")"
-
+  [[ "$TARGET" == _* ]] && return 0
   case "$startup" in
     none)
       return 0 ;;

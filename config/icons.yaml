@@ -13,8 +13,6 @@ icons:
     glyph: "f02a2"
   - name: table
     glyph: "f525"
-  - name: pause
-    glyph: "f03e8"
   - name: toggle
     glyph: "ea99"
   - name: floppy
@@ -121,3 +119,11 @@ icons:
     glyph: f1021
   - name: heart
     glyph: ec04
+  - name: pause
+    glyph: f03e4
+  - name: play
+    glyph: f040a
+  - name: stop
+    glyph: f04db
+  - name: music
+    glyph: f075a

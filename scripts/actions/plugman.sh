@@ -160,7 +160,7 @@ plugman () {
 
 main () {
   local selected=1 mode_l="menu" mode_r="normal" refresh=1 
-  local cnt pressed comm key
+  local cnt pressed comm key plug
   trap 'stty echo 2>/dev/null; cursor on' EXIT INT TERM
   stty -echo 2>/dev/null
   clear_cache 7 >/dev/null
@@ -210,7 +210,15 @@ main () {
       *)
         if [[ "$pressed" == "SPACE" && "${NAV_GRID["key_${selected}_col"]}" == "1" && -n "${TARGET[$selected]}" ]]; then
           step_opt "${TARGET[$selected]}" enabled ON OFF
-          continue
+          local plug stop_fn
+          plug="${TARGET["$selected"]}"
+          if [[ "$(get_opt "$plug" "enabled")" == "OFF" ]]; then 
+            stop_fn="$( get_opt "$plug" "on_disable" )"
+            if [[ -n "$stop_fn" ]]; then
+              source "$PLUGINS_D/$plug/$(get_opt "$plug" "start" "init.sh")" 
+              declare -F "$stop_fn" >/dev/null && "$stop_fn"
+            fi
+          fi
         fi
         if [[ "$pressed" =~ ^(ENTER|SPACE)$ ]];then 
           pressed="$selected"
