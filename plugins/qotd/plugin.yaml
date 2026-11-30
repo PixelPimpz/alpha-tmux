@@ -1,11 +1,11 @@
 name: "qotd"
 title: "QOTD"
-enabled: "OFF"
+enabled: "ON"
 unit: "pre-foot"
 only_main: 1
 start: "init.sh"
 draw: "qotd_draw"
-source: "Newage"
+source: "Dharma"
 options:
   - prop: "source"
     label: "QOTD Source: "
