@@ -127,3 +127,7 @@ icons:
     glyph: f04db
   - name: music
     glyph: f075a
+  - name: power-off
+    glyph: f0902
+  - name: power-reboot
+    glyph: f0901
