@@ -20,6 +20,11 @@ columns:
         icon: "restart"
         comm: "$ACTIONS/syscontrol.sh reboot"
 
+      - name: "System Shutdown"
+        icon: "poweroff"
+        comm: "$ACTIONS/syscontrol.sh poweroff"
+
+      - name: "Reboot to EFI/BIOS"
       - name: "Reboot to EFI/BIOS"
         icon: "chip"
         comm: "$ACTIONS/syscontrol.sh bios"

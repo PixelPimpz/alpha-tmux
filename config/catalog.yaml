@@ -19,6 +19,11 @@ installed:
     icon: plug
     repo: local/alpha-cliamp
     desc: Local plugin
+  - name: crashtest-dummy
+    title: Crashtest Dummy
+    icon: plug
+    repo: PixelPimpz/crashtest-dummy
+    desc: ""
 available:
   - name: "qotd"
     title: "QOTD"
