@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+fg="$(echo -e "\033[38;2;0;0;0m")"
+bg="$(echo -e "\033[48;2;0;255;0m")"
+re="$(echo -e "\e[0m")"
+printf "%s\n" "$bg$fg some $re" 
+line1="🯮▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄🯭"
+line2="▐$bg$fg WHY IS THIS SO HARD? $re▌" 
+line3="🯬▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀🯯" 
+echo "$line1"
+echo "$line2"
+echo "$line3"

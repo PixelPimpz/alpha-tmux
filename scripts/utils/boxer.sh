@@ -73,14 +73,21 @@ boxer() {
   LAST_BOX_W="$max_len"
   
   # 3. Build horizontal top and bottom border bars
-  local hline
+  local hline style="${BOX_STYLE:-pill}" pill_fg="" pill_bg=""
   printf -v hline "%*s" "$((max_len + 2))" ""
   hline="${hline// /─}"
+  if [[ "$style" == "pill" ]]; then
+    printf -v pill_fg "%b" "$(hex2ansi "${BG_HEX:-#3c3836}")"
+    printf -v pill_bg "%b" "$(hex2ansi -bg "${BG_HEX:-#3c3836}")"
+  fi
   
   local cur_box=()
   
   # 4. Print top border (Centered title with matching left & right dashes)
-  if [[ -n "$title" ]]; then
+  if [[ "$style" == "pill" ]]; then
+    cur_box+=("${pill_fg}🯮${hline//─/▄}🯭${RESET}")
+    [[ -n "$title" ]] && lines=("$title" "${lines[@]}")
+  elif [[ -n "$title" ]]; then
     local total_dashes=$(( max_len + 2 - title_len - 2 ))
     local left_w=$(( total_dashes / 2 ))
     local right_w=$(( total_dashes - left_w ))
@@ -101,11 +108,21 @@ boxer() {
     local pl="" pr=""
     (( pad_l > 0 )) && printf -v pl "%*s" "$pad_l" ""
     (( pad_r > 0 )) && printf -v pr "%*s" "$pad_r" ""
-    cur_box+=("${color}│${RESET} ${pl}${line}${pr} ${color}│${RESET}")
+    if [[ "$style" == "pill" ]]; then
+      local row_line="${line//${RESET}/${RESET}${pill_bg}}"
+      row_line="${row_line//\\e\[0m/\\e\[0m${pill_bg}}"
+      cur_box+=("${pill_fg}▐${pill_bg} ${pl}${row_line}${pr} ${RESET}${pill_fg}▌${RESET}")
+    else
+      cur_box+=("${color}│${RESET} ${pl}${line}${pr} ${color}│${RESET}")
+    fi
   done
 
   # 6. Print bottom border
-  cur_box+=("${color}╰${hline}╯${RESET}")
+  if [[ "$style" == "pill" ]]; then
+    cur_box+=("${pill_fg}🯬${hline//─/▀}🯯${RESET}")
+  else
+    cur_box+=("${color}╰${hline}╯${RESET}")
+  fi
 
   # 7. Print single box immediately, or queue for multi-box row
   if (( row_size <= 1 )); then

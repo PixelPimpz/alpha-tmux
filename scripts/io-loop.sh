@@ -53,8 +53,13 @@ main () {
       printf "\033[u"                               # restore cursor above menu box
     fi
     menus "$current_menu" "$trail" "$depth" "$selected" "$refresh"
-    (( refresh == 1 )) && unit "mid" "$depth"
-    (( refresh == 1 )) && unit "pre-foot" "$depth"
+    if (( refresh == 1 )); then
+      unit "mid-left" "$depth"
+      unit "mid-right" "$depth"
+      (( ${#BOX_QUEUE[@]} == 1 )) && unit "mid-fallback" "$depth"
+      (( ${#BOX_QUEUE[@]} > 0 )) && flush_boxes
+      unit "pre-foot" "$depth"
+    fi
     refresh=1
     
     # READ INPUT
