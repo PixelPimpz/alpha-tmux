@@ -56,7 +56,6 @@ main () {
     if (( refresh == 1 )); then
       unit "mid-left" "$depth"
       unit "mid-right" "$depth"
-      (( ${#BOX_QUEUE[@]} == 1 )) && unit "mid-fallback" "$depth"
       (( ${#BOX_QUEUE[@]} > 0 )) && flush_boxes
       unit "pre-foot" "$depth"
     fi

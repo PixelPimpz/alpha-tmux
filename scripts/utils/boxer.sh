@@ -70,7 +70,7 @@ boxer() {
     fi
   fi
 
-  LAST_BOX_W="$max_len"
+  (( row_size <= 1 )) && LAST_BOX_W="$max_len"
   
   # 3. Build horizontal top and bottom border bars
   local hline style="${BOX_STYLE:-pill}" pill_fg="" pill_bg=""
@@ -136,7 +136,11 @@ boxer() {
   fi
 }
 flush_boxes() {
-  local b r max_h=0 b_lines row_str cell
+  local b r max_h=0 b_lines row_str cell gutter="  "
+  if (( ${#BOX_QUEUE[@]} == 2 )) && [[ -n "$LAST_BOX_W" ]]; then
+    local gap=$(( LAST_BOX_W + 4 - BOX_WIDTHS[0] - BOX_WIDTHS[1] ))
+    (( gap >= 2 && gap <= 6 )) && printf -v gutter "%*s" "$gap" ""
+  fi
 
   for b in "${!BOX_QUEUE[@]}"; do
     mapfile -t b_lines <<< "${BOX_QUEUE[$b]}"
@@ -152,7 +156,7 @@ flush_boxes() {
       else
         printf -v cell "%*s" "${BOX_WIDTHS[$b]}" ""
       fi
-      (( b > 0 )) && row_str+="  "
+      (( b > 0 )) && row_str+="$gutter"
       row_str+="$cell"
     done
     center "$row_str"

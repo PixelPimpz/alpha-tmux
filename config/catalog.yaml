@@ -19,11 +19,6 @@ installed:
     icon: plug
     repo: local/alpha-cliamp
     desc: Local plugin
-  - name: crashtest-dummy
-    title: Crashtest Dummy
-    icon: plug
-    repo: PixelPimpz/crashtest-dummy
-    desc: ""
 available:
   - name: "qotd"
     title: "QOTD"
@@ -45,3 +40,8 @@ available:
     icon: "music"
     repo: "PixelPimpz/alpha-cliamp"
     desc: "Cliamp music player mini-unit & popup"
+  - name: "at-logo"
+    title: "aTmux Logo"
+    icon: "alpha"
+    repo: "PixelPimpz/at-logo"
+    desc: "Braille alpha placeholder when mid-right is empty"

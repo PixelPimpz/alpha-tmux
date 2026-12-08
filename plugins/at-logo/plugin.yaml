@@ -1,0 +1,8 @@
+name: "at-logo"
+title: "aTmux Logo"
+icon: "alpha"
+enabled: "ON"
+unit: "mid-right"
+only_main: 1
+start: "init.sh"
+draw: "at_logo_draw"

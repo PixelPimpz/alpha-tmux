@@ -3,3 +3,4 @@ config/highlights.yaml
 *.txt
 plugins/*
 !plugins/qotd/
+!plugins/at-logo/

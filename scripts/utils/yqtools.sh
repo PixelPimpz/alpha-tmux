@@ -21,15 +21,15 @@ yq_each() {
   yq eval "$expr" "$file" 2>/dev/null
 }
 
-# Extract multiple YAML/JSON paths from stdin as tab-separated values
-# Usage: yq_fields ".state" ".track.artist" ".track.title" <<< "$json"
+# Extract multiple YAML/JSON paths from stdin as unit-separator-delimited values
+# Usage: IFS=$'\x1f' read -r a b c < <(yq_fields ".state" ".track.artist" ".track.title" <<< "$json")
 yq_fields() {
-  local expr="" f
+  local sep=$'\x1f' expr="" f
   for f in "$@"; do
     [[ -n "$expr" ]] && expr+=", "
     expr+="(${f} // \"\")"
   done
-  yq eval "[${expr}] | @tsv" - 2>/dev/null
+  yq eval "[${expr}] | join(\"${sep}\")" - 2>/dev/null
 }
 
 # Write a value to a YAML file in-place
