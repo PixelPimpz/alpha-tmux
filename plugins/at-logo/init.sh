@@ -14,7 +14,7 @@ at_logo_draw() {
   done
 
   local unit_w art
-  unit_w="$(( ${LAST_BOX_W:-80} / 2 - 4 ))"
+  unit_w="$(( ${LAST_BOX_W:-80} - ${BOX_WIDTHS[0]:-41} - 2 ))"
   art="${HEADERC}⠀⠀⣤⣾⡿⠛⠻⣿⣦⠀⣰⣿⡿⠁${RESET}"$'\n'
   art+="${HEADERC}⢀⣾⣿⠋⠀⠀⠀⢻⣿⣿⣿⠋⠀⠀${RESET}"$'\n'
   art+="${HEADERC}⣾⣿⣿⠀⠀⠀⠀⢸⣿⡿⠁⠀⠀⠀${RESET}"$'\n'

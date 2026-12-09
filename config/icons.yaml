@@ -131,3 +131,11 @@ icons:
     glyph: f0902
   - name: power-reboot
     glyph: f0901
+  - name: pill_l
+    glyph: |-
+      e0b6
+      u+e0b7
+  - name: pill_r
+    glyph: |-
+      e0b4
+      u+e0b5

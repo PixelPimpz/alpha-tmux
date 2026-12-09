@@ -4,8 +4,16 @@ _ALPHA_NAVIGATOR_SH=1
 
 # key capture to distinguish between plain [ESC] and \e[something
 cap_key() {
-  local _k _rest _out
-  if ! IFS= read -rsn1 _k 2>/dev/null; then
+  local _k _rest _out _timeout="${2:-}"
+  local _read_args=(-rsn1)
+  [[ -n "$_timeout" ]] && _read_args+=(-t "$_timeout")
+  local _rc=0
+  IFS= read "${_read_args[@]}" _k 2>/dev/null || _rc=$?
+  if (( _rc != 0 )); then
+    if [[ -n "$_timeout" ]] && (( _rc > 128 )); then
+      printf -v "${1:-RESULT}" "TIMEOUT"
+      return 0
+    fi
     printf -v "${1:-RESULT}" "ESC"
     return 1
   fi

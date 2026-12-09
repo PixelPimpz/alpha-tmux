@@ -52,17 +52,26 @@ main () {
     else
       printf "\033[u"                               # restore cursor above menu box
     fi
-    menus "$current_menu" "$trail" "$depth" "$selected" "$refresh"
-    if (( refresh == 1 )); then
+    menus "$current_menu" "$trail" "$depth" "$selected" "$(( refresh == 1 ? 1 : 0 ))"
+    if (( refresh >= 1 )); then
       unit "mid-left" "$depth"
       unit "mid-right" "$depth"
       (( ${#BOX_QUEUE[@]} > 0 )) && flush_boxes
       unit "pre-foot" "$depth"
+      (( refresh == 2 )) && printf "\033[J"
     fi
     refresh=1
     
     # READ INPUT
-    cap_key pressed
+    local key_timeout=""
+    if (( depth == 1 )) && declare -F ac_draw >/dev/null; then
+      local _now="$EPOCHREALTIME"
+      local _frac="${_now#*.}"
+      local _ms=$(( 1000 - 10#${_frac:0:3} ))
+      (( _ms < 50 )) && _ms=50
+      printf -v key_timeout "%d.%03d" "$(( _ms / 1000 ))" "$(( _ms % 1000 ))"
+    fi
+    cap_key pressed "$key_timeout"
     if [[ "${NAV_GRID["has_multi_digit"]:-1}" == "1" && "$pressed" == "1" ]]; then
       # allow for multi-digit entry
       if read -rt 0.25 -n 1 -s key && [[ "$key" =~ [0-9] ]]; then
@@ -89,6 +98,7 @@ main () {
         fi
         ;;
       IGNORE) refresh=0; continue ;;
+      TIMEOUT) refresh=2; continue ;;
       *)
         (( depth == 1 )) && declare -F ac_key >/dev/null && ac_key "$pressed" && continue
         [[ "$pressed" == "ENTER" ]] && pressed="$selected"

@@ -90,6 +90,5 @@ qotd_draw() {
     body+="${TAGLINEC}${line}${RESET}"
   done < <(fold -s -w $(( box_w - 4 )) <<< "$quote")
 
-  printf "\n"
   boxer "$BORDERC" "$body" "${MUTEDC}${icon}  ${TEXTC}${header}  ${MUTEDC}${icon}${RESET} " "$box_w"
 }

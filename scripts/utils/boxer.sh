@@ -14,6 +14,7 @@ source "$PLUGIN_ROOT/scripts/utils/colorizer.sh"
 ## GLOBAL ARRAYS
 BOX_QUEUE=()
 BOX_WIDTHS=()
+BOX_HAS_TITLE=()
 
 boxer() {
   local  row_size=1
@@ -132,19 +133,44 @@ boxer() {
   else
     BOX_QUEUE+=("$(printf "%s\n" "${cur_box[@]}")")
     BOX_WIDTHS+=("$(( max_len + 4 ))")
+    [[ -n "$title" ]] && BOX_HAS_TITLE+=(1) || BOX_HAS_TITLE+=(0)
     (( ${#BOX_QUEUE[@]} >= row_size )) && flush_boxes
   fi
 }
 flush_boxes() {
   local b r max_h=0 b_lines row_str cell gutter="  "
-  if (( ${#BOX_QUEUE[@]} == 2 )) && [[ -n "$LAST_BOX_W" ]]; then
-    local gap=$(( LAST_BOX_W + 4 - BOX_WIDTHS[0] - BOX_WIDTHS[1] ))
-    (( gap >= 2 && gap <= 6 )) && printf -v gutter "%*s" "$gap" ""
+  local style="${BOX_STYLE:-pill}" pill_fg="" pill_bg=""
+  if [[ "$style" == "pill" ]]; then
+    printf -v pill_fg "%b" "$(hex2ansi "${BG_HEX:-#3c3836}")"
+    printf -v pill_bg "%b" "$(hex2ansi -bg "${BG_HEX:-#3c3836}")"
   fi
 
   for b in "${!BOX_QUEUE[@]}"; do
     mapfile -t b_lines <<< "${BOX_QUEUE[$b]}"
     (( ${#b_lines[@]} > max_h )) && max_h="${#b_lines[@]}"
+  done
+
+  for b in "${!BOX_QUEUE[@]}"; do
+    mapfile -t b_lines <<< "${BOX_QUEUE[$b]}"
+    local cur_h=${#b_lines[@]}
+    if (( cur_h >= 2 && cur_h < max_h )); then
+      local inner_sp blank_row top="${b_lines[0]}" bot="${b_lines[$(( cur_h - 1 ))]}"
+      local diff_h=$(( max_h - cur_h )) top_pad=0 i
+      (( ${BOX_HAS_TITLE[$b]:-0} == 0 )) && top_pad=$(( diff_h / 2 ))
+      local bot_pad=$(( diff_h - top_pad ))
+      printf -v inner_sp "%*s" "$(( BOX_WIDTHS[$b] - 2 ))" ""
+      if [[ "$style" == "pill" ]]; then
+        blank_row="${pill_fg}▐${pill_bg}${inner_sp}${RESET}${pill_fg}▌${RESET}"
+      else
+        blank_row="${BORDERC}│${inner_sp}${BORDERC}│${RESET}"
+      fi
+      local new_lines=("$top")
+      for (( i = 0; i < top_pad; i++ )); do new_lines+=("$blank_row"); done
+      for (( i = 1; i < cur_h - 1; i++ )); do new_lines+=("${b_lines[$i]}"); done
+      for (( i = 0; i < bot_pad; i++ )); do new_lines+=("$blank_row"); done
+      new_lines+=("$bot")
+      BOX_QUEUE[$b]="$(printf "%s\n" "${new_lines[@]}")"
+    fi
   done
 
   for (( r = 0; r < max_h; r++ )); do
@@ -165,4 +191,5 @@ flush_boxes() {
     LAST_BOX_WIDTHS=("${BOX_WIDTHS[@]}")
     BOX_QUEUE=()
     BOX_WIDTHS=()
+    BOX_HAS_TITLE=()
 }
