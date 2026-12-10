@@ -132,12 +132,10 @@ icons:
   - name: power-reboot
     glyph: f0901
   - name: pill_l
-    glyph: |-
-      e0b6
-      u+e0b7
+    glyph: e0b6
   - name: pill_r
-    glyph: |-
-      e0b4
-      u+e0b5
-  - name: author
-    glyph: edc9
+    glyph: e0b4
+  - name: radio
+    glyph: f043b
+  - name: user
+    glyph: f007
