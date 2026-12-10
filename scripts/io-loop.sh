@@ -27,7 +27,8 @@ main () {
   menu="${1:-$PLUGIN_ROOT/config/menus/main.yaml}" 
   [[ ! -f  $menu ]] && fatal "$menu not found"
   Stack_push NAV_STACK "$menu"
-  trap 'cursor on' EXIT INT TERM
+  trap 'stty echo 2>/dev/null; cursor on' EXIT INT TERM
+  stty -echo 2>/dev/null
   cursor off
   #
   while true; do 
@@ -84,6 +85,7 @@ main () {
         refresh=0
         continue ;;
       q|Q)
+        stty echo 2>/dev/null
         cursor on
         ac
         exec "$SHELL" ;;
@@ -92,6 +94,7 @@ main () {
         if (( depth > 1 )); then
           Stack_pop NAV_STACK discarded
         else
+          stty echo 2>/dev/null
           cursor on
           ac
           exec "$SHELL"
