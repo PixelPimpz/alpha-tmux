@@ -8,6 +8,7 @@ UTILS="$PLUGIN_ROOT/scripts/utils"
 
 source "$UTILS/formats.sh"
 source "$UTILS/colorizer.sh"
+source "$UTILS/boxer.sh"
 source "$UTILS/navigator.sh"
 # shellcheck source=/dev/null
 source "$UTILS/pop.sh"
@@ -28,11 +29,11 @@ pu_input() {
 
   local w h
   read -r w h < <( popsizer "$msg" "$init" "" "$b_label" )
-  (( w < 48 )) && w=48
-  (( w > 64 )) && w=64
+  (( w < 52 )) && w=52
+  (( w > 68 )) && w=68
   (( h < 9 )) && h=9
 
-  popped "" "$title" "d" "$w" "$h" "$UTILS/pop/pu_input.sh" pu_input_view "$msg" "$init" "${labels[@]}"
+  popped -p "" "$title" "d" "$w" "$h" "$UTILS/pop/pu_input.sh" pu_input_view -t "$title" "$msg" "$init" "${labels[@]}"
   
   local rc=$?
   if (( rc != 1 )); then
@@ -44,12 +45,13 @@ pu_input() {
 }
 
 pu_input_view() {
-  local inp_row="" inline=0 secret=0 out_var=""
+  local inp_row="" inline=0 secret=0 out_var="" title="Input"
   while [[ "$1" == -* ]]; do
     case "$1" in
       -r) inp_row="$2"; inline=1; shift 2 ;;
       -s) secret=1; shift ;;
       -v) out_var="$2"; shift 2 ;;
+      -t) title="$2"; shift 2 ;;
       *)  break ;;
     esac
   done
@@ -97,6 +99,12 @@ pu_input_view() {
     fi
   }
 
+  local pill_fg="" pill_bg=""
+  if (( ! inline )); then
+    printf -v pill_fg "%b" "$(hex2ansi "${BG_HEX:-#3c3836}")"
+    printf -v pill_bg "%b" "$(hex2ansi -bg "${BG_HEX:-#3c3836}")"
+  fi
+
   draw_buttons() {
     local idx label plain b_pad buttons=""
     for (( idx=0; idx<"${#labels[@]}"; idx++ )) do
@@ -109,17 +117,33 @@ pu_input_view() {
       buttons+=" $button"
     done
     plain=$(stripper "$buttons")
-    b_pad="$(( ( p_width - "${#plain}" ) / 2 ))"
-    (( b_pad<0 )) && b_pad=0
-    printf "\033[%d;1H\033[K%*s%s" "$btn_row" "$b_pad" "" "$buttons"
+    if (( inline )); then
+      b_pad="$(( ( p_width - "${#plain}" ) / 2 ))"
+      (( b_pad<0 )) && b_pad=0
+      printf "\033[%d;1H\033[K%*s%s" "$btn_row" "$b_pad" "" "$buttons"
+    else
+      local inner_w=$(( p_width - 2 )) pad_l pad_r b_row
+      pad_l="$(( ( inner_w - ${#plain} ) / 2 ))"
+      (( pad_l < 0 )) && pad_l=0
+      pad_r="$(( inner_w - ${#plain} - pad_l ))"
+      (( pad_r < 0 )) && pad_r=0
+      b_row="${buttons//${RESET}/${RESET}${pill_bg}}"
+      printf "\033[%d;1H%s▐%s%*s%s%*s%s%s▌%s" "$btn_row" "$pill_fg" "$pill_bg" "$pad_l" "" "$b_row" "$pad_r" "" "$RESET" "$pill_fg" "$RESET"
+    fi
   }
 
   if (( inline )); then
     printf "\033[%d;1H" "$(( inp_row - 2 ))"
+    center "$msg"
   else
     ac
+    local body="$msg" i
+    for (( i = 4; i < p_height; i++ )); do
+      body+=$'\n'" "
+    done
+    printf "\033[1;1H"
+    boxer "$BORDERC" "$body" "${ACCENTC}${title}${RESET}" "$(( p_width - 4 ))"
   fi
-  center "$msg"
   draw_buttons
   draw_field
 

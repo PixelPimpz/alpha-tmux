@@ -19,6 +19,12 @@ pu_buttons() {
   p_height="$(( $(tput lines) - 1 ))"
   cur="$def_idx"
   
+  local pill_fg="" pill_bg=""
+  if (( ${PU_PILL:-0} )); then
+    printf -v pill_fg "%b" "$(hex2ansi "${BG_HEX:-#3c3836}")"
+    printf -v pill_bg "%b" "$(hex2ansi -bg "${BG_HEX:-#3c3836}")"
+  fi
+
   button_row() {
     local label pad plain buttons=""
     for (( idx=0; idx<${#labels[@]}; idx++ )) do
@@ -31,9 +37,19 @@ pu_buttons() {
       buttons+="  $button"
     done
     plain="$(stripper "$buttons")"
-    pad="$(( ( p_width - "${#plain}" ) / 2 ))"
-    (( pad < 0 )) && pad=0
-    printf "\033[%d;1H\033[K%*s%s" "$p_height" "$pad" "" "$buttons"
+    if (( ${PU_PILL:-0} )); then
+      local inner_w=$(( p_width - 2 )) pad_l pad_r b_row
+      pad_l="$(( ( inner_w - ${#plain} ) / 2 ))"
+      (( pad_l < 0 )) && pad_l=0
+      pad_r="$(( inner_w - ${#plain} - pad_l ))"
+      (( pad_r < 0 )) && pad_r=0
+      b_row="${buttons//${RESET}/${RESET}${pill_bg}}"
+      printf "\033[%d;1H%s▐%s%*s%s%*s%s%s▌%s" "$p_height" "$pill_fg" "$pill_bg" "$pad_l" "" "$b_row" "$pad_r" "" "$RESET" "$pill_fg" "$RESET"
+    else
+      pad="$(( ( p_width - "${#plain}" ) / 2 ))"
+      (( pad < 0 )) && pad=0
+      printf "\033[%d;1H\033[K%*s%s" "$p_height" "$pad" "" "$buttons"
+    fi
   }
 
   button_row

@@ -38,6 +38,12 @@ popsizer() {
 
 POP_DETACH_KEY="${POP_DETACH_KEY:-M-d}"
 popped() {
+  local border="rounded" pop_style="bg=${BG_HEX:-default},fg=${TEXT_HEX:-#ebdbb2}"
+  if [[ "$1" == "-p" ]]; then
+    border="none"
+    pop_style="bg=default,fg=${TEXT_HEX:-#ebdbb2}"
+    shift
+  fi
   local cmd title size w h dw dh
   cmd="$1"
   title="${2:-alpha-TMUX}"
@@ -63,14 +69,14 @@ popped() {
 
   shift 5 2>/dev/null || shift $#
   if (( $# > 0 )); then
-    tmux display-popup -E -d "$PWD" -w "$w" -h "$h" -b rounded \
+    tmux display-popup -E -d "$PWD" -w "$w" -h "$h" -b "$border" \
       -S "fg=${BORDER_HEX:-default}" \
-      -s "bg=${BG_HEX:-default},fg=${TEXT_HEX:-#ebdbb2}" \
+      -s "$pop_style" \
       -T "#[align=centre]#[fg=brightwhite,bold] $title " "$@"
   else
-    tmux display-popup -E -d "$PWD" -w "$w" -h "$h" -b rounded \
+    tmux display-popup -E -d "$PWD" -w "$w" -h "$h" -b "$border" \
       -S "fg=${BORDER_HEX:-default}" \
-      -s "bg=${BG_HEX:-default},fg=${TEXT_HEX:-#ebdbb2}" \
+      -s "$pop_style" \
       -T "#[align=centre]#[fg=brightwhite,bold] $title " "$cmd"
   fi
 }

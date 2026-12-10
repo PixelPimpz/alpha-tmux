@@ -139,6 +139,10 @@ boxer() {
 }
 flush_boxes() {
   local b r max_h=0 b_lines row_str cell gutter="  "
+  if (( ${#BOX_QUEUE[@]} == 2 )) && [[ -n "$LAST_BOX_W" ]]; then
+    local gap=$(( LAST_BOX_W + 4 - BOX_WIDTHS[0] - BOX_WIDTHS[1] ))
+    (( gap >= 1 && gap <= 6 )) && printf -v gutter "%*s" "$gap" ""
+  fi
   local style="${BOX_STYLE:-pill}" pill_fg="" pill_bg=""
   if [[ "$style" == "pill" ]]; then
     printf -v pill_fg "%b" "$(hex2ansi "${BG_HEX:-#3c3836}")"
