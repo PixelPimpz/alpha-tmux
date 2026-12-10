@@ -100,7 +100,7 @@ pu_input_view() {
   }
 
   local pill_fg="" pill_bg=""
-  if (( ! inline )); then
+  if (( ! inline || ${PU_PILL:-0} )); then
     printf -v pill_fg "%b" "$(hex2ansi "${BG_HEX:-#3c3836}")"
     printf -v pill_bg "%b" "$(hex2ansi -bg "${BG_HEX:-#3c3836}")"
   fi
@@ -117,7 +117,7 @@ pu_input_view() {
       buttons+=" $button"
     done
     plain=$(stripper "$buttons")
-    if (( inline )); then
+    if (( inline && ! ${PU_PILL:-0} )); then
       b_pad="$(( ( p_width - "${#plain}" ) / 2 ))"
       (( b_pad<0 )) && b_pad=0
       printf "\033[%d;1H\033[K%*s%s" "$btn_row" "$b_pad" "" "$buttons"
@@ -133,16 +133,26 @@ pu_input_view() {
   }
 
   if (( inline )); then
-    printf "\033[%d;1H" "$(( inp_row - 2 ))"
-    center "$msg"
+    if (( ${PU_PILL:-0} )); then
+      local m_plain m_pad_l m_pad_r m_row inner_w=$(( p_width - 2 ))
+      m_plain="$(stripper "$msg")"
+      m_pad_l="$(( ( inner_w - ${#m_plain} ) / 2 ))"
+      (( m_pad_l < 0 )) && m_pad_l=0
+      m_pad_r="$(( inner_w - ${#m_plain} - m_pad_l ))"
+      (( m_pad_r < 0 )) && m_pad_r=0
+      m_row="${msg//${RESET}/${RESET}${TEXTC}${pill_bg}}"
+      printf "\033[%d;1H%s▐%s%s%*s%s%*s%s%s▌%s" "$(( inp_row - 2 ))" "$pill_fg" "$pill_bg" "$TEXTC" "$m_pad_l" "" "$m_row" "$m_pad_r" "" "$RESET" "$pill_fg" "$RESET"
+    else
+      printf "\033[%d;1H" "$(( inp_row - 2 ))"
+      center "$msg"
+    fi
   else
     ac
     local body="$msg" i
     for (( i = 4; i < p_height; i++ )); do
       body+=$'\n'" "
     done
-    printf "\033[1;1H"
-    boxer "$BORDERC" "$body" "${ACCENTC}${title}${RESET}" "$(( p_width - 4 ))"
+    printf "\033[1;1H%s" "$(boxer "$BORDERC" "$body" "${ACCENTC}${title}${RESET}" "$(( p_width - 4 ))")"
   fi
   draw_buttons
   draw_field

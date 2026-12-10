@@ -6,6 +6,7 @@ UTILS="$PLUGIN_ROOT/scripts/utils"
 
 source "$UTILS/formats.sh"
 source "$UTILS/colorizer.sh"
+source "$UTILS/boxer.sh"
 source "$UTILS/icons.sh"
 source "$UTILS/pop.sh"
 
@@ -38,46 +39,58 @@ update_plugin() {
   fi
 
   if (( res != 0 )); then
-    printf "%s%-20s %s %s\n" "$pad" "[$name]" "$ICO_FAIL" "${FAILC}Update failed.${RESET}"
+    printf "%-20s %s %s\n" "[$name]" "$ICO_FAIL" "${FAILC}Update failed.${RESET}"
   elif [[ "${out,,}" == *"up to date"* || "${out,,}" == *"up-to-date"* ]]; then
-    printf "%s%-20s %s %s\n" "$pad" "[$name]" "$ICO_ACTIVE" "${MUTEDC}Up To Date${RESET}"
+    printf "%-20s %s %s\n" "[$name]" "$ICO_ACTIVE" "${MUTEDC}Up To Date${RESET}"
   else
     local chg
     chg="$(grep -oE '[0-9]+ files? changed' <<< "$out" || true)"
    [[ -z "$chg" ]] && chg="updated"
-   printf "%s%-20s %s %s\n" "$pad" "[$name]" "$ICO_PASS" "${SUCCESSC}Updated ($chg)${RESET}"
+   printf "%-20s %s %s\n" "[$name]" "$ICO_PASS" "${SUCCESSC}Updated ($chg)${RESET}"
    git -C "$dir" submodule update --init --recursive &>/dev/null
  fi
 }
 
 tpm_update_view() {
-  local margin pad
-  margin="$(get_margin 52)"
-  printf -v pad "%*s" "$margin" ""
-  
+  local cols rows body results i
+  cols="$(tput cols)"
+  rows="$(tput lines)"
+  cursor off
+  trap 'cursor on' EXIT INT TERM
+
   local pdir="${XDG_CONFIG_HOME:-$HOME/.config}/tmux/plugins"
   [[ ! -d "$pdir" ]] && pdir="$HOME/.tmux/plugins"
 
   if [[ ! -d "$pdir" ]]; then
-    echo ""
-    say "${ACCENTC}Error: TPM plugins directory not found.${RESET}"
-    pause -b
+    ac
+    body="${ACCENTC}Error: TPM plugins directory not found.${RESET}"
+    for (( i = 4; i < rows; i++ )); do body+=$'\n'" "; done
+    printf "\033[1;1H%s" "$(boxer "$BORDERC" "$body" "${HEADERC}TPM Update All${RESET}" "$(( cols - 4 ))")"
+    read -rsn1
     exit 1
   fi
 
-  echo ""
-  say "${HEADERC}Updating all TPM plugins...${RESET}\n"
+  ac
+  body="${MUTEDC}Updating all TPM plugins...${RESET}"
+  for (( i = 4; i < rows; i++ )); do body+=$'\n'" "; done
+  printf "\033[1;1H%s" "$(boxer "$BORDERC" "$body" "${HEADERC}TPM Update All${RESET}" "$(( cols - 4 ))")"
 
-  for p in "$pdir"/*; do
-    [[ -d "$p/.git" ]] && update_plugin "$p" &
-  done
-  wait
+  results="$(
+    for p in "$pdir"/*; do
+      [[ -d "$p/.git" ]] && update_plugin "$p" &
+    done
+    wait
+  )"
 
-  echo ""
-  say "${SUCCESSC}✔ Reloading tmux configuration...${RESET}\n"
   tmux source-file "${TMUX_CONFIG:-$HOME/.config/tmux/tmux.conf}" 2>/dev/null
 
-  pause -b "Done. Press any key to return to main menu... "
+  ac
+  body="${results}"$'\n'" "$'\n'"${SUCCESSC}✔ Reloading tmux configuration...${RESET}"$'\n'" "$'\n'"${MUTEDC}Done. Press any key to return...${RESET}"
+  local line_cnt
+  line_cnt=$(wc -l <<< "$body")
+  for (( i = line_cnt + 3; i < rows; i++ )); do body+=$'\n'" "; done
+  printf "\033[1;1H%s" "$(boxer "$BORDERC" "$body" "${HEADERC}TPM Update All${RESET}" "$(( cols - 4 ))")"
+  read -rsn1
 }
 
 main() {
@@ -113,10 +126,11 @@ main() {
 
   local w h
   read -r w h < <( popsizer "${sample_lines[@]}" )
-  (( w < 58 )) && w=58
-  (( h < 10 )) && h=10
+  (( w += 4 )); (( h += 2 ))
+  (( w < 62 )) && w=62
+  (( h < 12 )) && h=12
 
-  popped "" "TPM Update All" "d" "$w" "$h" "$SCRIPT_SELF" view
+  popped -p "" "TPM Update All" "d" "$w" "$h" "$SCRIPT_SELF" view
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then

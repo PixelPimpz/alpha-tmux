@@ -110,9 +110,9 @@ boxer() {
     (( pad_l > 0 )) && printf -v pl "%*s" "$pad_l" ""
     (( pad_r > 0 )) && printf -v pr "%*s" "$pad_r" ""
     if [[ "$style" == "pill" ]]; then
-      local row_line="${line//${RESET}/${RESET}${pill_bg}}"
-      row_line="${row_line//\\e\[0m/\\e\[0m${pill_bg}}"
-      cur_box+=("${pill_fg}▐${pill_bg} ${pl}${row_line}${pr} ${RESET}${pill_fg}▌${RESET}")
+      local row_line="${line//${RESET}/${RESET}${TEXTC}${pill_bg}}"
+      row_line="${row_line//\\e\[0m/\\e\[0m${TEXTC}${pill_bg}}"
+      cur_box+=("${pill_fg}▐${pill_bg}${TEXTC} ${pl}${row_line}${pr} ${RESET}${pill_fg}▌${RESET}")
     else
       cur_box+=("${color}│${RESET} ${pl}${line}${pr} ${color}│${RESET}")
     fi

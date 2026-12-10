@@ -8,6 +8,7 @@ PLUGIN_ROOT="$( cd "$( dirname "$SCRIPT_PATH" )/../.." && pwd )"
 UTILS="$PLUGIN_ROOT/scripts/utils"
 
 source "$UTILS/colorizer.sh"
+source "$UTILS/boxer.sh"
 source "$UTILS/formats.sh"
 source "$UTILS/navigator.sh"
 source "$UTILS/yqtools.sh"
@@ -30,25 +31,25 @@ load_menu() {
 }
 
 draw_menu() {
- local ico margin pad cursor selected="${1:-0}"
- local plain max_w=0
- ico="$(get_icon "cursor")"
- ac # cleras canvas
- center "${HEADERC}Select session to delete${RESET}"
- printf "\n"
- for b in "${BLUEPRINTS[@]}"; do
-   plain="$(stripper "$b")"
-   (( ${#plain} > max_w )) && max_w=${#plain}
- done
- 
- margin="$(get_margin $(( max_w + 4 )) )"
- printf -v pad "%*s" "$margin" ""
+  local ico cursor selected="${1:-0}"
+  local cols rows body="" i
+  ico="$(get_icon "cursor")"
+  cols="$(tput cols)"
+  rows="$(tput lines)"
+  ac
 
- for i in "${!BLUEPRINTS[@]}"; do
-   cursor=" " 
-   (( i == selected )) && cursor="$ico"
-   printf "%s%s %s\n" "$pad" "$cursor" "${BLUEPRINTS[$i]}"
- done
+  for i in "${!BLUEPRINTS[@]}"; do
+    cursor=" "
+    (( i == selected )) && cursor="${ACCENTC}${ico}${RESET}"
+    body+="${cursor} ${BLUEPRINTS[$i]}"$'\n'
+  done
+
+  local used=$(( ${#BLUEPRINTS[@]} + 3 ))
+  for (( i = used; i < rows; i++ )); do
+    body+=" "$'\n'
+  done
+
+  printf "\033[1;1H%s" "$(boxer "$BORDERC" "$body" "${HEADERC}Select session to delete${RESET}" "$(( cols - 4 ))")"
 }
 
 
@@ -67,14 +68,14 @@ delete_session_view() {
     case "$key" in
       ENTER)
         read -r icon session created <<< "${BLUEPRINTS[$selected]}"
-        pu_confirm_view "Delete $session?" 0 "Delete" "Cancel" || continue
+        pu_confirm_view "Delete $session?" 0 "Delete Session" "Delete" "Cancel" || continue
         rm "$BLUEPRINTS_D/$session.yaml"
-        pu_toast_view "$session deleted." 1.5
+        pu_toast_view "$session deleted." 1.5 "" "Delete Session"
         BLUEPRINTS=()
         load_menu
         cnt="${#BLUEPRINTS[@]}"
         if (( cnt == 0 )); then
-          pu_toast_view "No sessions left." 1.5
+          pu_toast_view "No sessions left." 1.5 "" "Delete Session"
           break
         fi
         (( selected >= cnt )) && selected=$(( cnt - 1 )) ;;
@@ -101,8 +102,9 @@ main() {
 
   local w h
   read -r w h < <( popsizer "Select session to delete" "" "${BLUEPRINTS[@]}" )
+  (( w += 4 )); (( h += 2 ))
 
-  popped "" "Delete Session" "d" "$w" "$h" "$SCRIPT_SELF" view
+  popped -p "" "Delete Session" "d" "$w" "$h" "$SCRIPT_SELF" view
 }
 
 main "$@"

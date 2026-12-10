@@ -11,6 +11,7 @@ source "$UTILS/icons.sh"
 source "$UTILS/formats.sh"
 source "$UTILS/errors.sh"
 source "$UTILS/colorizer.sh"
+source "$UTILS/boxer.sh"
 source "$UTILS/navigator.sh"
 source "$UTILS/pop.sh"
 
@@ -83,15 +84,9 @@ load_themes() {
 draw_menu() {
   local selected="${1:-0}"
   ac
-  printf "\n"
-
-  local count="${#MENU[@]}"
-  local margin pad
-  margin="$(get_margin 38)"
-  printf -v pad "%*s" "$margin" ""
-
-  center "${HEADERC}Select Color Theme${RESET}"
-  printf "\n"
+  local count="${#MENU[@]}" cols rows body="" line i
+  cols="$(tput cols)"
+  rows="$(tput lines)"
 
   local ico_star
   ico_star="$(get_icon "active")"
@@ -101,29 +96,28 @@ draw_menu() {
     local theme_id raw_name mode_glyph mode_color swatch is_active theme_file
     IFS="|" read -r theme_id raw_name mode_glyph mode_color swatch is_active theme_file <<< "$item"
 
-    local cursor="  "
-    local name_style="${TEXTC}"
+    local cursor="  " name_style="${TEXTC}"
     if (( i == selected )); then
       cursor="${ACCENTC}▸ ${RESET}"
       name_style="${ACCENTC}\033[1m"
     fi
 
     local star=" "
-    if (( is_active == 1 )); then
-      star="\033[38;2;250;189;47m${ico_star}${RESET}"
-    fi
+    (( is_active == 1 )) && star="\033[38;2;250;189;47m${ico_star}${RESET}"
 
     local num=$(( i + 1 ))
-
-    printf "%s%b%b  ${BRACKETC}[${KEYC}%d${BRACKETC}]${RESET}  %b  %b%s${RESET}  %b%-18s${RESET}\n" \
-      "$pad" "$cursor" "$star" "$num" "$swatch" "$mode_color" "$mode_glyph" "$name_style" "$raw_name"
+    printf -v line "%b%b  ${BRACKETC}[${KEYC}%d${BRACKETC}]${RESET}  %b  %b%s${RESET}  %b%-18s${RESET}" \
+      "$cursor" "$star" "$num" "$swatch" "$mode_color" "$mode_glyph" "$name_style" "$raw_name"
+    body+="${line}"$'\n'
   done
 
-  # Bottom legend pinned 1 row above bottom
-  local rows
-  rows="$(tput lines)"
-  printf "\033[%d;1H" $(( rows - 1 ))
-  center -n "${MUTEDC}[↑/↓] Move  [1-$count] Jump  [ENTER] View  [SPACE] Pick  [ESC] Quit${RESET}"
+  local used=$(( count + 4 ))
+  for (( i = used; i < rows; i++ )); do
+    body+=" "$'\n'
+  done
+  body+="${MUTEDC}[↑/↓] Move  [1-$count] Jump  [ENTER] View  [SPACE] Pick  [ESC] Quit${RESET}"
+
+  printf "\033[1;1H%s" "$(boxer "$BORDERC" "$body" "${HEADERC}Select Color Theme${RESET}" "$(( cols - 4 ))")"
 }
 
 show_preview() {
@@ -133,11 +127,9 @@ show_preview() {
   IFS="|" read -r theme_id raw_name mode_glyph mode_color swatch is_active theme_file <<< "$item"
 
   ac
-  center "${HEADERC}Theme Preview: ${TEXTC}${raw_name}${RESET}"
-  printf "\n"
-
-  local h_c tag_c acc_c key_c ico_c btn_c
-  local ico_swatch
+  local cols rows h_c tag_c acc_c key_c ico_c btn_c ico_swatch body="" line i
+  cols="$(tput cols)"
+  rows="$(tput lines)"
   ico_swatch="$(get_icon "swatch")"
   h_c="$(yq_get ".ui.header" "$theme_file")"
   tag_c="$(yq_get ".ui.tagline" "$theme_file")"
@@ -146,20 +138,20 @@ show_preview() {
   ico_c="$(yq_get ".ui.menu_icon" "$theme_file")"
   btn_c="$(yq_get ".ui.button_bg" "$theme_file")"
 
-  local pad
-  printf -v pad "%*s" "$(get_margin 28)" ""
+  local labels=("Header:" "Tagline:" "Accent:" "Shortcut Key:" "Menu Icon:" "Button Bg:")
+  local vals=("$h_c" "$tag_c" "$acc_c" "$key_c" "$ico_c" "$btn_c")
+  for (( i = 0; i < ${#labels[@]}; i++ )); do
+    printf -v line "  %s%-14s%s %b%s%s %s" "${MUTEDC}" "${labels[$i]}" "${RESET}" "$(hex_fg "${vals[$i]}")" "$ico_swatch" "${RESET}" "${vals[$i]}"
+    body+="${line}"$'\n'
+  done
 
-  printf "%s  %s%-14s%s %b%s%s %s\n" "$pad" "${MUTEDC}" "Header:" "${RESET}" "$(hex_fg "$h_c")" "$ico_swatch" "${RESET}" "$h_c"
-  printf "%s  %s%-14s%s %b%s%s %s\n" "$pad" "${MUTEDC}" "Tagline:" "${RESET}" "$(hex_fg "$tag_c")" "$ico_swatch" "${RESET}" "$tag_c"
-  printf "%s  %s%-14s%s %b%s%s %s\n" "$pad" "${MUTEDC}" "Accent:" "${RESET}" "$(hex_fg "$acc_c")" "$ico_swatch" "${RESET}" "$acc_c"
-  printf "%s  %s%-14s%s %b%s%s %s\n" "$pad" "${MUTEDC}" "Shortcut Key:" "${RESET}" "$(hex_fg "$key_c")" "$ico_swatch" "${RESET}" "$key_c"
-  printf "%s  %s%-14s%s %b%s%s %s\n" "$pad" "${MUTEDC}" "Menu Icon:" "${RESET}" "$(hex_fg "$ico_c")" "$ico_swatch" "${RESET}" "$ico_c"
-  printf "%s  %s%-14s%s %b%s%s %s\n" "$pad" "${MUTEDC}" "Button Bg:" "${RESET}" "$(hex_fg "$btn_c")" "$ico_swatch" "${RESET}" "$btn_c"
+  local used=$(( ${#labels[@]} + 4 ))
+  for (( i = used; i < rows; i++ )); do
+    body+=" "$'\n'
+  done
+  body+="${PROMPTC}[ENTER] Apply Theme   ${MUTEDC}[ESC / b] Back to List${RESET}"
 
-  local rows
-  rows="$(tput lines)"
-  printf "\033[%d;1H" $(( rows - 1 ))
-  center -n "${PROMPTC}[ENTER] Apply Theme   ${MUTEDC}[ESC / b] Back to List${RESET}"
+  printf "\033[1;1H%s" "$(boxer "$BORDERC" "$body" "${HEADERC}Theme Preview: ${TEXTC}${raw_name}${RESET}" "$(( cols - 4 ))")"
 
   local pkey
   while true; do
@@ -187,8 +179,14 @@ apply_theme() {
   source "$UTILS/colorizer.sh"
 
   ac
-  printf "\n"
-  say "${SUCCESSC}✔ Activated theme: ${TEXTC}${raw_name}${RESET}\n"
+  local cols rows body i
+  cols="$(tput cols)"
+  rows="$(tput lines)"
+  body="${SUCCESSC}✔ Activated theme: ${TEXTC}${raw_name}${RESET}"
+  for (( i = 4; i < rows; i++ )); do
+    body+=$'\n'" "
+  done
+  printf "\033[1;1H%s" "$(boxer "$BORDERC" "$body" "${HEADERC}Theme Applied${RESET}" "$(( cols - 4 ))")"
   sleep 0.8
 }
 
@@ -255,11 +253,12 @@ main() {
 
   local w h
   read -r w h < <( popsizer "${sample_lines[@]}" )
+  (( w += 4 )); (( h += 2 ))
 
   # Ensure minimum height 16 for preview detail view
   (( h < 16 )) && h=16
 
-  popped "" "Select Color Theme" "d" "$w" "$h" "$SCRIPT_SELF" view
+  popped -p "" "Select Color Theme" "d" "$w" "$h" "$SCRIPT_SELF" view
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then

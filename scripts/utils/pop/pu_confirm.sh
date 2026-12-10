@@ -44,8 +44,7 @@ pu_confirm_view() {
   done
 
   ac
-  printf "\033[1;1H"
-  boxer "$BORDERC" "$body" "${ACCENTC}${title}${RESET}" "$(( p_width - 4 ))"
+  printf "\033[1;1H%s" "$(boxer "$BORDERC" "$body" "${ACCENTC}${title}${RESET}" "$(( p_width - 4 ))")"
   PU_PILL=1 pu_buttons "$def_idx" "${labels[@]}"
 }
 

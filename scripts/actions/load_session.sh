@@ -16,6 +16,7 @@ PLUGIN_ROOT="$( cd "$( dirname "$SCRIPT_PATH" )/../.." && pwd )"
 UTILS="$PLUGIN_ROOT/scripts/utils"
 
 source "$UTILS/colorizer.sh"
+source "$UTILS/boxer.sh"
 source "$UTILS/formats.sh"
 source "$UTILS/navigator.sh"
 source "$UTILS/yqtools.sh"
@@ -38,27 +39,25 @@ load_menu() {
 }
 
 draw_menu() {
-  local ico margin pad cursor selected="${1:-0}"
-  local plain max_w=0
+  local ico cursor selected="${1:-0}"
+  local cols rows body="" i
   ico="$(get_icon "cursor")"
+  cols="$(tput cols)"
+  rows="$(tput lines)"
   ac # clear canvas
-  center "${HEADERC}Select session to load${RESET}"
-  printf "\n"
-
-  # Measure max visible width across entries for visual centering
-  for b in "${BLUEPRINTS[@]}"; do
-    plain="$(stripper "$b")"
-    (( ${#plain} > max_w )) && max_w=${#plain}
-  done
-
-  margin="$(get_margin $(( max_w + 4 )) )"
-  printf -v pad "%*s" "$margin" ""
 
   for i in "${!BLUEPRINTS[@]}"; do
-    cursor=" " 
-    (( i == selected )) && cursor="$ico"
-    printf "%s%s %s\n" "$pad" "$cursor" "${BLUEPRINTS[$i]}"
+    cursor=" "
+    (( i == selected )) && cursor="${ACCENTC}${ico}${RESET}"
+    body+="${cursor} ${BLUEPRINTS[$i]}"$'\n'
   done
+
+  local used=$(( ${#BLUEPRINTS[@]} + 3 ))
+  for (( i = used; i < rows; i++ )); do
+    body+=" "$'\n'
+  done
+
+  printf "\033[1;1H%s" "$(boxer "$BORDERC" "$body" "${HEADERC}Select session to load${RESET}" "$(( cols - 4 ))")"
 }
 
 construct() {
@@ -155,8 +154,9 @@ main() {
 
   local w h
   read -r w h < <( popsizer "Select session to load" "" "${BLUEPRINTS[@]}" )
+  (( w += 4 )); (( h += 2 ))
 
-  popped "" "Load Session" "d" "$w" "$h" "$SCRIPT_SELF" view
+  popped -p "" "Load Session" "d" "$w" "$h" "$SCRIPT_SELF" view
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then

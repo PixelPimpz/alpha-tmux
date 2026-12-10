@@ -41,7 +41,7 @@ popped() {
   local border="rounded" pop_style="bg=${BG_HEX:-default},fg=${TEXT_HEX:-#ebdbb2}"
   if [[ "$1" == "-p" ]]; then
     border="none"
-    pop_style="bg=default,fg=${TEXT_HEX:-#ebdbb2}"
+    pop_style="bg=terminal,fg=${TEXT_HEX:-#ebdbb2}"
     shift
   fi
   local cmd title size w h dw dh

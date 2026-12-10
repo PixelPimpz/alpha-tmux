@@ -12,23 +12,34 @@ source "$UTILS/formats.sh"
 source "$UTILS/errors.sh"
 source "$UTILS/gitools.sh"
 source "$UTILS/colorizer.sh"
+source "$UTILS/boxer.sh"
 source "$UTILS/pop.sh"
 
 render_list() {
-  printf "\n"
-  local MARGIN repo
-  printf -v MARGIN "%*s" "${1:-8}" "" 
+  local extra="${1:-}"
+  local cols rows repo body="" i
+  cols="$(tput cols)"
+  rows="$(tput lines)"
   for repo in "${projects%/}"/*; do
     [[ -d "$repo" ]] || continue
     is_git "$repo" &>/dev/null || continue
 
     if is_dirty "$repo" >/dev/null; then
-      printf "%s%s%s   %s %s%s%s\n" "${MARGIN}" "${ACCENTC}" "$go" "$RESET" "$TEXTC" "${repo/$HOME/\~}" "$RESET"
+      body+="${ACCENTC}${go}${RESET}   ${TEXTC}${repo/$HOME/\~}${RESET}"$'\n'
     else
-      printf "%s%s%s   %s %s%s%s\n" "${MARGIN}" "${SUCCESSC}" "$pass" "$RESET" "$TEXTC" "${repo/$HOME/\~}" "$RESET"
+      body+="${SUCCESSC}${pass}${RESET}   ${TEXTC}${repo/$HOME/\~}${RESET}"$'\n'
     fi
   done
-  printf "\n"
+  [[ -n "$extra" ]] && body+=" "$'\n'"${extra}"
+
+  local line_cnt
+  line_cnt=$(wc -l <<< "$body")
+  for (( i = line_cnt + 3; i < rows; i++ )); do
+    body+=$'\n'" "
+  done
+
+  ac
+  printf "\033[1;1H%s" "$(boxer "$BORDERC" "$body" "${HEADERC}Sync All Projects${RESET}" "$(( cols - 4 ))")"
 }
 
 pushall_view() {
@@ -43,33 +54,25 @@ pushall_view() {
   [[ ! -d "$projects" ]] && error "Projects dir not found."
 
   # 1. Scan for dirty repos and count rendered list rows
-  local linew line longest=0 list_rows=0
+  local list_rows=0
   for repo in "${projects%/}"/*; do
     [[ -d "$repo" ]] || continue
     is_git "$repo" &>/dev/null || continue
     (( list_rows++ ))
     is_dirty "$repo" >/dev/null && dirty+=("$repo")
-
-    # get the width of the longest line in the list
-    line="${repo/$HOME/\~}"
-    linew="${#line}"
-    (( "$linew" > "$longest" )) && longest="$linew"
   done
   
   # 2. Render initial list
-  local marginw
-  marginw=$(get_margin $(( longest + 6 )) )
-  render_list "$marginw"
-
   if (( "${#dirty[@]}" == 0 )); then
-    say "${SUCCESSC}✔ All projects are up to date! Nothing to push.${RESET}\n"
-    pause -b
+    render_list "${SUCCESSC}✔ All projects are up to date! Nothing to push.${RESET}"$'\n'"${MUTEDC}Press any key to return...${RESET}"
+    read -rsn1
     return 0
   fi
+  render_list
 
   # 3. Commit message & confirmation via pu_input_view
   local inp_row=$(( list_rows + 5 ))
-  if ! pu_input_view -r "$inp_row" "${PROMPTC}Commit message (optional):${RESET}" "" "Push" "Cancel"; then
+  if ! PU_PILL=1 pu_input_view -r "$inp_row" "${PROMPTC}Commit message (optional):${RESET}" "" "Push" "Cancel"; then
     exit 0
   fi
   msg="$(tmux show-buffer -b alpha_input 2>/dev/null)"
@@ -80,8 +83,7 @@ pushall_view() {
   local tplugs=()
   for dir in "${dirty[@]}"; do
     push_repo "$dir" "$msg"
-    ac
-    render_list "$marginw"
+    render_list
 
     local plugd
     plugd="$(basename "$dir")"
@@ -91,9 +93,8 @@ pushall_view() {
   done
 
   # 5. Smart TPM Update & Reload
+  local footer=""
   if (( ${#tplugs[@]} > 0 )); then
-    say "  ${PROMPTC}Updating TPM plugin(s): ${TEXTC}${tplugs[*]}${RESET}..."
-
     local tpm_bin
     for loc in "$HOME/.config/tmux/plugins/tpm/bin/update_plugins" "$HOME/.tmux/plugins/tpm/bin/update_plugins"; do
       [[ -x "$loc" ]] && { tpm_bin="$loc"; break; }
@@ -103,12 +104,12 @@ pushall_view() {
       "$tpm_bin" "${tplugs[@]}" >/dev/null 2>&1
     fi
 
-    say "  ${SUCCESSC}✔ Reloaded tmux configuration!${RESET}\n"
     tmux source-file "${TMUX_CONFIG:-$HOME/.config/tmux/tmux.conf}" 2>/dev/null
+    footer="${SUCCESSC}✔ Reloaded tmux configuration!${RESET}"$'\n'
   fi
 
-  say "  ${SUCCESSC}✔ All projects pushed!${RESET}\n"
-  pause -b "Done. Press any key to return to main menu... "
+  render_list "${footer}${SUCCESSC}✔ All projects pushed!${RESET}"$'\n'"${MUTEDC}Done. Press any key to return...${RESET}"
+  read -rsn1
   cursor "on"
   return 0
 }
@@ -137,10 +138,11 @@ main() {
 
   local w h
   read -r w h < <( popsizer "${sample_lines[@]}" )
-  (( w < 54 )) && w=54
-  (( h < 12 )) && h=12
+  (( w += 4 )); (( h += 2 ))
+  (( w < 58 )) && w=58
+  (( h < 14 )) && h=14
 
-  popped "" "Sync All Projects" "d" "$w" "$h" "$SCRIPT_SELF" view
+  popped -p "" "Sync All Projects" "d" "$w" "$h" "$SCRIPT_SELF" view
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then

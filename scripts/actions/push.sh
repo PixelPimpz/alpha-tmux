@@ -7,29 +7,37 @@ UTILS="$PLUGIN_ROOT/scripts/utils"
 source "$UTILS/errors.sh"
 source "$UTILS/formats.sh"
 source "$UTILS/colorizer.sh"
+source "$UTILS/boxer.sh"
 source "$UTILS/pop.sh"
 source "$UTILS/icons.sh"
 source "$UTILS/gitools.sh"
 
 dirty=()
 render_list() {
-  printf "\n"
-  local MARGIN file
-  local go pass 
-
+  local extra="${1:-}"
+  local cols rows file go pass body="" i
+  cols="$(tput cols)"
+  rows="$(tput lines)"
   go="$(get_icon "prog_up")"
   pass="$(get_icon "pass")"
 
-  printf -v MARGIN "%*s" "${1:-8}" ""
-
   for file in "${dirty[@]}"; do
     if is_dirty "$PWD" >/dev/null; then
-      printf "%s%s%s   %s %s%s%s\n" "${MARGIN}" "${ACCENTC}" "$go" "$RESET" "$TEXTC" "$file" "$RESET"
+      body+="${ACCENTC}${go}${RESET}   ${TEXTC}${file}${RESET}"$'\n'
     else
-      printf "%s%s%s   %s %s%s%s\n" "${MARGIN}" "${SUCCESSC}" "$pass" "$RESET" "$TEXTC" "$file" "$RESET"
+      body+="${SUCCESSC}${pass}${RESET}   ${TEXTC}${file}${RESET}"$'\n'
     fi
   done
-  printf "\n"
+  [[ -n "$extra" ]] && body+=" "$'\n'"${extra}"
+
+  local line_cnt
+  line_cnt=$(wc -l <<< "$body")
+  for (( i = line_cnt + 3; i < rows; i++ )); do
+    body+=$'\n'" "
+  done
+
+  ac
+  printf "\033[1;1H%s" "$(boxer "$BORDERC" "$body" "${HEADERC}Sync Project: ${repo}${RESET}" "$(( cols - 4 ))")"
 }
 
 push_view() {
@@ -38,37 +46,31 @@ push_view() {
   repo="$(basename "$PWD")"
   branch="$(git branch --show-current 2>/dev/null || echo "HEAD")"
 
-  # 1. Put each changed filename into dirty=() and find the longest one
-  local line file longest=0
+  # 1. Put each changed filename into dirty=()
+  local line file
   while IFS= read -r line; do
     [[ -z "$line" ]] && continue
     file="${line:3}"
     dirty+=("$file")
-    (( ${#file} > longest )) && longest="${#file}"
-    done < <(is_dirty "$PWD")
+  done < <(is_dirty "$PWD")
 
-    # 2. Draw the file list (centered)
-    local marginw
-    marginw=$(get_margin $(( longest + 6 )))
-    render_list "$marginw"
+  # 2. Draw the file list inside pill
+  render_list
 
-    # 3. Commit message & confirmation via pu_input_view
-    local inp_row=$(( ${#dirty[@]} + 5 ))
-    if ! pu_input_view -r "$inp_row" "${PROMPTC}Commit message (optional):${RESET}" "" "Push" "Cancel"; then
-      exit 0
-    fi
-    msg="$(tmux show-buffer -b alpha_input 2>/dev/null)"
-    tmux delete-buffer -b alpha_input 2>/dev/null
-    cursor "off"
+  # 3. Commit message & confirmation via pu_input_view
+  local inp_row=$(( ${#dirty[@]} + 5 ))
+  if ! PU_PILL=1 pu_input_view -r "$inp_row" "${PROMPTC}Commit message (optional):${RESET}" "" "Push" "Cancel"; then
+    exit 0
+  fi
+  msg="$(tmux show-buffer -b alpha_input 2>/dev/null)"
+  tmux delete-buffer -b alpha_input 2>/dev/null
+  cursor "off"
 
-      # 4. Push, then redraw the list (now with green checkmarks!)
-    push_repo "$PWD" "$msg"
-    ac
-    render_list "$marginw"
-
-    say "  ${SUCCESSC}✔ ${repo} pushed!${RESET}\n"
-    pause -b "Done. Press any key to return to main menu... "
-    cursor "on"
+  # 4. Push, then redraw the list (now with green checkmarks!)
+  push_repo "$PWD" "$msg"
+  render_list "${SUCCESSC}✔ ${repo} pushed!${RESET}"$'\n'"${MUTEDC}Done. Press any key to return...${RESET}"
+  read -rsn1
+  cursor "on"
 }
  
 main() {
@@ -100,10 +102,11 @@ main() {
 
   local w h
   read -r w h < <( popsizer "${sample_lines[@]}" )
-  (( w < 54 )) && w=54
-  (( h < 12 )) && h=12
+  (( w += 4 )); (( h += 2 ))
+  (( w < 58 )) && w=58
+  (( h < 14 )) && h=14
 
-  popped "" "Sync Project: $repo" "d" "$w" "$h" "$SCRIPT_SELF" view
+  popped -p "" "Sync Project: $repo" "d" "$w" "$h" "$SCRIPT_SELF" view
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then

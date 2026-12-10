@@ -139,3 +139,5 @@ icons:
     glyph: |-
       e0b4
       u+e0b5
+  - name: author
+    glyph: edc9

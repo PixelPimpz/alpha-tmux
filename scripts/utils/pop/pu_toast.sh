@@ -55,8 +55,7 @@ pu_toast_view() {
   [[ -n "$sub" ]] && body+=$'\n'"${MUTEDC}${sub}${RESET}"
   box_w="$(( $(tput cols) - 4 ))"
   (( box_w < 20 )) && box_w=20
-  printf "\033[1;1H"
-  boxer "$BORDERC" "$body" "${ACCENTC}${title}${RESET}" "$box_w"
+  printf "\033[1;1H%s" "$(boxer "$BORDERC" "$body" "${ACCENTC}${title}${RESET}" "$box_w")"
   read -rs -t "$duration" -n 1
 
   cursor on

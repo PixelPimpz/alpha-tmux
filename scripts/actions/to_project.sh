@@ -103,37 +103,36 @@ draw_menu() {
     fi
     header="$badge_win    $badge_sess"
   fi
-  center "$header"
-  printf "\n"
-
-  # calculate margin and pad lines
-  local max_len=0 p_base
-  for p in "${PROJECTS[@]}"; do
-    p_base="${p##*/}"
-    (( ${#p_base} > max_len )) && max_len=${#p_base}
-  done
-  local margin pad
-  margin="$(get_margin $(( max_len + 12 )))"
-  printf -v pad "%*s" "$margin" ""
+  local cols rows body="" i
+  cols="$(tput cols)"
+  rows="$(tput lines)"
+  body+="$header"$'\n'" "$'\n'
 
   local num=0 icon dirty cursor def_proj star
   def_proj="$(get_option defaultd)"
   for p_name in "${PROJECTS[@]}"; do
-    star="" 
+    star=""
     (( num++ ))
     (( num - 1 != selected )) && cursor="  " || cursor="$selector "
     is_git   "$p_name" &>/dev/null && icon="$git" || icon="$folder"
     is_dirty "$p_name" &>/dev/null && dirty="*"   || dirty=""
     [[ "${p_name##*/}" == "$def_proj" ]] && star="${GOLDC}$(get_icon "active")${RESET}"
-    printf "%s%s%s %s %s %s %s\n" "$pad" "$cursor" "[$num]" "$icon" "${p_name##*/}" "$dirty" "$star"
+    body+="${cursor}[$num] ${icon} ${p_name##*/} ${dirty} ${star}"$'\n'
   done
 
-  printf "\n"
+  local used=$(( ${#PROJECTS[@]} + 6 ))
+  for (( i = used; i < rows; i++ )); do
+    body+=" "$'\n'
+  done
   if [[ "$USE" == "default" ]]; then
-    center "${MUTEDC}$(keys "ENTER") to set default • $(keys "ESC") to cancel${RESET}"
+    body+="${MUTEDC}$(keys "ENTER") to set default • $(keys "ESC") to cancel${RESET}"
   else
-    center "${MUTEDC}$(keys "TAB") to toggle mode: ${TEXTC}Window ${ACCENTC}$(get_icon "toggle")${TEXTC} Session${RESET}"
+    body+="${MUTEDC}$(keys "TAB") to toggle mode: ${TEXTC}Window ${ACCENTC}$(get_icon "toggle")${TEXTC} Session${RESET}"
   fi
+
+  local box_title="Load Project"
+  [[ "$USE" == "default" ]] && box_title="Default Project"
+  printf "\033[1;1H%s" "$(boxer "$BORDERC" "$body" "${HEADERC}${box_title}${RESET}" "$(( cols - 4 ))")"
 }
 
 to_project_view() {
@@ -207,8 +206,9 @@ main() {
 
   local w h
   read -r w h < <( popsizer "${sample_lines[@]}" )
-  (( w < 48 )) && w=48
-  (( h < 10 )) && h=10
+  (( w += 4 )); (( h += 2 ))
+  (( w < 52 )) && w=52
+  (( h < 12 )) && h=12
 
   local title="Load Project"
   [[ "$USE" == "default" ]] && title="Default Project"
@@ -216,7 +216,7 @@ main() {
   local view_args=("view")
   [[ "$USE" == "default" ]] && view_args+=("--default")
 
-  popped "" "$title" "d" "$w" "$h" "$SCRIPT_SELF" "${view_args[@]}"
+  popped -p "" "$title" "d" "$w" "$h" "$SCRIPT_SELF" "${view_args[@]}"
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
