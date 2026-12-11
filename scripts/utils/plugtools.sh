@@ -41,29 +41,55 @@ step_opt() {
   set_opt "$plug" "$prop" "$nxt"
 }
 
+declare -ga _UNIT_PLUGS=()
+declare -gA _UNIT_META=()
+
+unit_reset() {
+  _UNIT_PLUGS=()
+  _UNIT_META=()
+}
+
+_unit_scan() {
+  (( ${#_UNIT_PLUGS[@]} > 0 )) && return 0
+  local plugd plug pfile enabled punit only_main start draw
+  for plugd in "$PLUGINS_D"/*; do
+    pfile="$plugd/plugin.yaml"
+    [[ -f "$pfile" ]] || continue
+    plug="$(basename "$plugd")"
+    IFS=$'\x1f' read -r enabled punit only_main start draw < <(
+      yq_fields ".enabled" ".unit" ".only_main" ".start" ".draw" < "$pfile"
+    )
+    _UNIT_PLUGS+=("$plug")
+    _UNIT_META["${plug}:enabled"]="${enabled:-ON}"
+    _UNIT_META["${plug}:unit"]="${punit:-none}"
+    _UNIT_META["${plug}:only_main"]="${only_main:-1}"
+    _UNIT_META["${plug}:start"]="${start:-init.sh}"
+    _UNIT_META["${plug}:draw"]="${draw:-${plug}_draw}"
+  done
+}
+
 unit() {
   local target="$1" depth="${2:-1}"
-  local plugd plug enabled punit only_main start draw
-  for plugd in "$PLUGINS_D"/*; do 
-    [[ -f "$plugd/plugin.yaml" ]] || continue
-    plug="$( basename "$plugd" )"
-    
-    enabled="$( get_opt "$plug" "enabled" "ON" )"
+  local plug plugd enabled punit only_main start draw
+  _unit_scan
+  for plug in "${_UNIT_PLUGS[@]}"; do
+    enabled="${_UNIT_META["${plug}:enabled"]}"
     [[ "$enabled" =~ ^(ON|1|true)$ ]] || continue
-    
-    punit="$( get_opt "$plug" "unit" "none" )"
+
+    punit="${_UNIT_META["${plug}:unit"]}"
     [[ "$punit" == "$target" ]] || continue
 
-    only_main="$( get_opt "$plug" "only_main" "1" )" 
-    if [[ "$only_main" =~ ^(ON|1|true)$ ]] && (( depth >1 )); then
+    only_main="${_UNIT_META["${plug}:only_main"]}"
+    if [[ "$only_main" =~ ^(ON|1|true)$ ]] && (( depth > 1 )); then
       continue
     fi
 
-    start="$( get_opt "$plug" "start" "init.sh" )" ## i would like start instead of start
-    draw="$( get_opt "$plug" "draw" "${plug}_draw" )" ## also "draw" > "draw"
+    start="${_UNIT_META["${plug}:start"]}"
+    draw="${_UNIT_META["${plug}:draw"]}"
+    plugd="$PLUGINS_D/$plug"
 
     if [[ -f "$plugd/$start" ]]; then
-      source "$plugd/$start";
+      source "$plugd/$start"
       declare -F "$draw" >/dev/null && "$draw"
     fi
   done

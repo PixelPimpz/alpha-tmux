@@ -246,6 +246,16 @@ menus() {
     fi
   done
 
-  # Step 4: Draw box & print selection prompt
-  boxer "$BORDERC" "$menu_text" "$title"
+  # Step 4: Left-justify Trail/Breadcrumbs + Session in menu titlebar
+  local cur_s left_info plain_m plain_t pad pad_s="" full_title
+  cur_s="$(tmux display -p '#{session_name}' 2>/dev/null)"
+  left_info="${ACCENTC}Session: ${KEYC}${cur_s:-?}${RESET}"
+  plain_m="$(stripper "${menu_text%%$'\n'*}")"
+  full_title="${title}  ${BRACKETC}|${RESET}  ${left_info}"
+  plain_t="$(stripper "$full_title")"
+  pad=$(( ${#plain_m} - ${#plain_t} ))
+  (( pad > 0 )) && printf -v pad_s "%*s" "$pad" ""
+  full_title+="$pad_s"
+
+  boxer "$BORDERC" "$menu_text" "$full_title" "${#plain_m}"
 }

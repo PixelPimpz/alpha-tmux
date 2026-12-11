@@ -22,7 +22,7 @@ breadcrumbs() {
     # $trail
     case $(( ( __bcl - 1 ) - i )) in 
       0 )
-        __trail+="${HEADERC}${__title}${RESET}" ;;
+        __trail+="${KEYC}${__title}${RESET}" ;;
       *)
         __trail+="${TAGLINEC}${__title}${RESET}${BORDERC}${__glyph}${RESET}" ;;
     esac

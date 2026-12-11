@@ -16,6 +16,27 @@ BOX_QUEUE=()
 BOX_WIDTHS=()
 BOX_HAS_TITLE=()
 
+_box_strip_ansi() {
+  local s="$1" out=""
+  printf -v s "%b" "$s"
+  while [[ "$s" =~ ^([^$'\x1b']*)$'\x1b'\[[0-9\;]*m(.*)$ ]]; do
+    out+="${BASH_REMATCH[1]}"
+    s="${BASH_REMATCH[2]}"
+  done
+  _BOX_PLAIN="${out}${s}"
+}
+
+_box_pill_colors() {
+  local hex="${BG_HEX:-#3c3836}"
+  if [[ "$hex" != "$_BOX_HEX_KEY" ]]; then
+    _BOX_HEX_KEY="$hex"
+    printf -v _BOX_PILL_FG "%b" "$(hex2ansi "$hex")"
+    printf -v _BOX_PILL_BG "%b" "$(hex2ansi -bg "$hex")"
+  fi
+  pill_fg="$_BOX_PILL_FG"
+  pill_bg="$_BOX_PILL_BG"
+}
+
 boxer() {
   local  row_size=1
   if [[ "$1" == "-r" ]]; then
@@ -40,17 +61,19 @@ boxer() {
   [[ "${#lines[@]}" -eq 0 ]] && return
 
   # 2. Calculate maximum visible text width (ignoring ANSI escape codes)
+  local -a _line_lens=()
   for line in "${lines[@]}"; do
-    plain=$(echo -e "$line" | sed -E 's/\x1b\[[0-9;]*m//g')
-    len="${#plain}"
+    _box_strip_ansi "$line"
+    len="${#_BOX_PLAIN}"
+    _line_lens+=("$len")
     (( len > max_len )) && max_len="$len"
   done
 
   local title="$3"
   if [[ -n "$title" ]]; then
-    local plain_title title_len
-    plain_title=$(echo -e "$title" | sed -E 's/\x1b\[[0-9;]*m//g')
-    title_len="${#plain_title}"
+    local title_len
+    _box_strip_ansi "$title"
+    title_len="${#_BOX_PLAIN}"
 
     # Micro-justification: If button width and title length have opposite parity,
     # absorb the 1-character difference around the separator glyph for optical balance!
@@ -62,8 +85,8 @@ boxer() {
       else
         title="${title/ /  }"
       fi
-      plain_title=$(echo -e "$title" | sed -E 's/\x1b\[[0-9;]*m//g')
-      title_len="${#plain_title}"
+      _box_strip_ansi "$title"
+      title_len="${#_BOX_PLAIN}"
     fi
     if [[ -z "$4" ]]; then
       (( title_len + 6 > max_len )) && max_len=$(( title_len + 6 ))
@@ -78,8 +101,7 @@ boxer() {
   printf -v hline "%*s" "$((max_len + 2))" ""
   hline="${hline// /─}"
   if [[ "$style" == "pill" ]]; then
-    printf -v pill_fg "%b" "$(hex2ansi "${BG_HEX:-#3c3836}")"
-    printf -v pill_bg "%b" "$(hex2ansi -bg "${BG_HEX:-#3c3836}")"
+    _box_pill_colors
   fi
   
   local cur_box=()
@@ -101,9 +123,13 @@ boxer() {
   fi
 
   # 5. Print rows with side borders and centered content padding
+  local _idx=0 _vlen
+  if [[ "$style" == "pill" && -n "$title" ]]; then
+    _line_lens=("$title_len" "${_line_lens[@]}")
+  fi
   for line in "${lines[@]}"; do
-    plain=$(echo -e "$line" | sed -E 's/\x1b\[[0-9;]*m//g')
-    local diff=$(( max_len - ${#plain} ))
+    _vlen="${_line_lens[$((_idx++))]}"
+    local diff=$(( max_len - _vlen ))
     local pad_l=$(( diff / 2 ))
     local pad_r=$(( diff - pad_l ))
     local pl="" pr=""
@@ -127,6 +153,7 @@ boxer() {
 
   # 7. Print single box immediately, or queue for multi-box row
   if (( row_size <= 1 )); then
+    LAST_BOX_H="${#cur_box[@]}"
     for line in "${cur_box[@]}"; do
       center "$line"
     done
@@ -145,8 +172,7 @@ flush_boxes() {
   fi
   local style="${BOX_STYLE:-pill}" pill_fg="" pill_bg=""
   if [[ "$style" == "pill" ]]; then
-    printf -v pill_fg "%b" "$(hex2ansi "${BG_HEX:-#3c3836}")"
-    printf -v pill_bg "%b" "$(hex2ansi -bg "${BG_HEX:-#3c3836}")"
+    _box_pill_colors
   fi
 
   for b in "${!BOX_QUEUE[@]}"; do
@@ -177,23 +203,40 @@ flush_boxes() {
     fi
   done
 
+  local total_w=0 termw pad_s=""
+  for b in "${!BOX_QUEUE[@]}"; do
+    (( b > 0 )) && (( total_w += ${#gutter} ))
+    (( total_w += BOX_WIDTHS[b] ))
+  done
+  termw="${COLUMNS:-$(tput cols)}"
+  local fpad=$(( (termw - total_w) / 2 ))
+  (( fpad > 0 )) && printf -v pad_s "%*s" "$fpad" ""
+
+  local -a box_lines_flat=() box_off=()
+  local off=0
+  for b in "${!BOX_QUEUE[@]}"; do
+    mapfile -t b_lines <<< "${BOX_QUEUE[$b]}"
+    box_off+=("$off")
+    box_lines_flat+=("${b_lines[@]}")
+    (( off += ${#b_lines[@]} ))
+  done
+
   for (( r = 0; r < max_h; r++ )); do
     row_str=""
     for b in "${!BOX_QUEUE[@]}"; do
-      mapfile -t b_lines <<< "${BOX_QUEUE[$b]}"
-      if [[ -n "${b_lines[$r]}" ]]; then
-        cell="${b_lines[$r]}"
-      else
+      cell="${box_lines_flat[$(( box_off[b] + r ))]}"
+      if [[ -z "$cell" ]]; then
         printf -v cell "%*s" "${BOX_WIDTHS[$b]}" ""
       fi
       (( b > 0 )) && row_str+="$gutter"
       row_str+="$cell"
     done
-    center "$row_str"
+    printf "%s%s\n" "$pad_s" "$row_str"
   done
 
     LAST_BOX_WIDTHS=("${BOX_WIDTHS[@]}")
-    BOX_QUEUE=()
+    LAST_FLUSH_H="$max_h"
+  BOX_QUEUE=()
     BOX_WIDTHS=()
     BOX_HAS_TITLE=()
 }

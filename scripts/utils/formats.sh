@@ -16,7 +16,13 @@ get_margin() {
 }
 
 stripper() {
-  echo -e "$*" | sed 's/\x1b\[[0-9;]*m//g'
+  local s="$*" out=""
+  printf -v s "%b" "$s"
+  while [[ "$s" =~ ^([^$'\x1b']*)$'\x1b'\[[0-9\;]*m(.*)$ ]]; do
+    out+="${BASH_REMATCH[1]}"
+    s="${BASH_REMATCH[2]}"
+  done
+  printf "%s\n" "${out}${s}"
 }
 
 center() {
@@ -26,10 +32,14 @@ center() {
     shift
   fi
 
-  local row="$1" color="$2" roww termw pad plain
-  plain="$(stripper "$row")"
-  roww="${#plain}"
-  termw="$(tput cols)"
+  local row="$1" color="$2" roww termw pad s out=""
+  printf -v s "%b" "$row"
+  while [[ "$s" =~ ^([^$'\x1b']*)$'\x1b'\[[0-9\;]*m(.*)$ ]]; do
+    out+="${BASH_REMATCH[1]}"
+    s="${BASH_REMATCH[2]}"
+  done
+  roww="$(( ${#out} + ${#s} ))"
+  termw="${COLUMNS:-$(tput cols)}"
   pad=$(( ( termw - roww ) / 2 ))
   (( pad < 0 )) && pad=0
 
@@ -137,4 +147,41 @@ show-icons() {
     esac
     printf "%-15s %s\n" "$name:" "$icon"
   done < <(yq '.icons[] | [.name, .glyph] | join("|")' "$ICONS")
+}
+
+# Convert a 2-letter ISO code or country name to its flag emoji
+# Usage: get_flag "The United States Of America"  -> 🇺🇸
+get_flag() {
+  local input="${1#[Tt]he }" cc="" iso_json="/usr/share/iso-codes/json/iso_3166-1.json"
+  [[ -z "$input" ]] && return 1
+
+  if [[ "$input" =~ ^[A-Za-z]{2}$ ]]; then
+    cc="${input^^}"
+    [[ "$cc" == "UK" ]] && cc="GB"
+  else
+    case "${input,,}" in
+      "united states"*) cc="US" ;;
+      "united kingdom"*|"great britain") cc="GB" ;;
+      "russia"*)        cc="RU" ;;
+      "south korea"*)   cc="KR" ;;
+      "north korea"*)   cc="KP" ;;
+      "taiwan"*)        cc="TW" ;;
+      "czechia"|"czech republic") cc="CZ" ;;
+      "iran"*)          cc="IR" ;;
+      "vietnam"*)       cc="VN" ;;
+      *)
+        if [[ -f "$iso_json" ]] && command -v yq >/dev/null 2>&1; then
+          cc="$(NAME="${input,,}" yq eval -r '.["3166-1"][] | select(((.name // "") | downcase) == strenv(NAME) or ((.common_name // "") | downcase) == strenv(NAME)) | .alpha_2' "$iso_json" 2>/dev/null | head -n 1)"
+        fi
+        ;;
+    esac
+  fi
+
+  [[ "$cc" =~ ^[A-Z]{2}$ ]] || return 1
+  local c1 c2 h1 h2
+  LC_ALL=C printf -v c1 "%d" "'${cc:0:1}"
+  LC_ALL=C printf -v c2 "%d" "'${cc:1:1}"
+  printf -v h1 "%x" "$(( c1 + 127397 ))"
+  printf -v h2 "%x" "$(( c2 + 127397 ))"
+  printf "%b" "\\U${h1}\\U${h2}"
 }

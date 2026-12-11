@@ -17,17 +17,18 @@ source "$UTILS/formats.sh"
 source "$UTILS/Stack.sh"
 source "$UTILS/yqtools.sh"
 source "$UTILS/plugtools.sh"
+source "$UTILS/clock.sh"
 source "$UI/breadcrumbs.sh"
 source "$UI/headers.sh"
 source "$UI/menus.sh"
 
 main () {
-  local menu pressed comm current_menu depth selected=1 last_menu="" refresh=1 trail=""
+  local menu pressed comm current_menu depth selected=1 last_menu="" refresh=1 trail="" MENU_BOX_H=0 PREV_FLUSH_H=0
   local NAV_STACK=()
   menu="${1:-$PLUGIN_ROOT/config/menus/main.yaml}" 
   [[ ! -f  $menu ]] && fatal "$menu not found"
   Stack_push NAV_STACK "$menu"
-  trap 'stty echo 2>/dev/null; cursor on' EXIT INT TERM
+  trap 'declare -F _ac_vis_stop >/dev/null && _ac_vis_stop; stty echo 2>/dev/null; cursor on' EXIT INT TERM
   stty -echo 2>/dev/null
   cursor off
   #
@@ -39,38 +40,47 @@ main () {
       refresh=1
     fi
     Stack_size NAV_STACK depth
-    if (( refresh == 1 )); then
-      ac                                            # deep clear screen
-      header
-      trail=""
-      if (( depth > 1 )); then
-        breadcrumbs NAV_STACK trail
-      else
-        trail="${ICONC}$(get_icon "folder")  ${TEXTC}~${PWD#"$HOME"}${RESET}"
+    if (( refresh >= 0 )); then
+      if (( refresh == 1 )); then
+        unit_reset
+        ac                                            # deep clear screen
+        header
+        trail=""
+        if (( depth > 1 )); then
+          breadcrumbs NAV_STACK trail
+        else
+          trail="${ICONC}$(get_icon "folder")  ${KEYC}~${PWD#"$HOME"}${RESET}"
+        fi
+        center " "
+        printf "\033[s"                               # save cursor above menu box
+        menus "$current_menu" "$trail" "$depth" "$selected" 1
+        MENU_BOX_H="${LAST_BOX_H:-0}"
+      elif (( refresh == 0 )); then
+        printf "\033[u"                               # restore cursor above menu box
+        menus "$current_menu" "$trail" "$depth" "$selected" 0
+        MENU_BOX_H="${LAST_BOX_H:-0}"
+      elif (( refresh == 2 )); then
+        printf "\033[u"                               # jump past menu box without redrawing it
+        (( MENU_BOX_H > 0 )) && printf "\033[%dB" "$MENU_BOX_H"
       fi
-      center " "
-      printf "\033[s"                               # save cursor above menu box
-    else
-      printf "\033[u"                               # restore cursor above menu box
+      if (( refresh >= 1 )); then
+        unit "mid-left" "$depth"
+        unit "mid-right" "$depth"
+        (( ${#BOX_QUEUE[@]} > 0 )) && flush_boxes
+        if (( refresh == 1 )) || [[ "${LAST_FLUSH_H:-0}" != "$PREV_FLUSH_H" ]]; then
+          PREV_FLUSH_H="${LAST_FLUSH_H:-0}"
+          unit "pre-foot" "$depth"
+          (( refresh == 2 )) && printf "\033[J"
+        fi
+      fi
+      refresh=1
     fi
-    menus "$current_menu" "$trail" "$depth" "$selected" "$(( refresh == 1 ? 1 : 0 ))"
-    if (( refresh >= 1 )); then
-      unit "mid-left" "$depth"
-      unit "mid-right" "$depth"
-      (( ${#BOX_QUEUE[@]} > 0 )) && flush_boxes
-      unit "pre-foot" "$depth"
-      (( refresh == 2 )) && printf "\033[J"
-    fi
-    refresh=1
     
     # READ INPUT
     local key_timeout=""
-    if (( depth == 1 )) && declare -F ac_draw >/dev/null; then
-      local _now="$EPOCHREALTIME"
-      local _frac="${_now#*.}"
-      local _ms=$(( 1000 - 10#${_frac:0:3} ))
-      (( _ms < 50 )) && _ms=50
-      printf -v key_timeout "%d.%03d" "$(( _ms / 1000 ))" "$(( _ms % 1000 ))"
+    if (( depth == 1 )); then
+      (( CLOCK_ACTIVE_HZ == 0 )) && declare -F ac_draw >/dev/null && clock_sub "ac_default" ":" 1
+      clock_timeout key_timeout || key_timeout=""
     fi
     cap_key pressed "$key_timeout"
     if [[ "${NAV_GRID["has_multi_digit"]:-1}" == "1" && "$pressed" == "1" ]]; then
@@ -85,6 +95,7 @@ main () {
         refresh=0
         continue ;;
       q|Q)
+        declare -F _ac_vis_stop >/dev/null && _ac_vis_stop
         stty echo 2>/dev/null
         cursor on
         ac
@@ -94,6 +105,7 @@ main () {
         if (( depth > 1 )); then
           Stack_pop NAV_STACK discarded
         else
+          declare -F _ac_vis_stop >/dev/null && _ac_vis_stop
           stty echo 2>/dev/null
           cursor on
           ac
@@ -101,7 +113,13 @@ main () {
         fi
         ;;
       IGNORE) refresh=0; continue ;;
-      TIMEOUT) refresh=2; continue ;;
+      TIMEOUT)
+        if clock_tick; then
+          refresh=2
+        else
+          refresh=-1
+        fi
+        continue ;;
       *)
         (( depth == 1 )) && declare -F ac_key >/dev/null && ac_key "$pressed" && continue
         [[ "$pressed" == "ENTER" ]] && pressed="$selected"

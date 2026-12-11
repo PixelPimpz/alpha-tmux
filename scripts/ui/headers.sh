@@ -15,12 +15,11 @@ IMAGE="$PLUGIN_ROOT/img/tmux_2.png"
 TAGLINE="$( printf "Welcome to %s, %s! | %s" "$(tmux -V)" "$USER" "$(date "+%A, %b %d %Y")" )"
 
 header() {
-  local cur_s s_info
-  cur_s="$(tmux display -p '#{session_name}' )"
-  s_info="$( printf "Active Session: %s\n" "${KEYC}${cur_s}${RESET}" )"
-  while read -r line; do
+  local line
+  printf "\n"
+  while IFS= read -r line; do
+    [[ -z "${line//[$' \t⠀']/}" ]] && continue
     center "$line" "$HEADERC"
-  done <<< "$(ascii-image-converter -b -W 74 "$IMAGE" )" 
+  done <<< "$(ascii-image-converter -b -W 74 "$IMAGE")"
   center "$TAGLINE" "$TAGLINEC"
-  center "$s_info" "$ACCENTC"
 }

@@ -11,12 +11,23 @@ ICONS="${ICONS:-$PLUGIN_ROOT/config/icons.yaml}"
 
 source "$PLUGIN_ROOT/scripts/utils/yqtools.sh"
 
+declare -gA _ICON_CACHE=()
+_icons_load() {
+  [[ -f "$ICONS" ]] || return 1
+  local name glyph
+  while IFS=$'\t' read -r name glyph; do
+    [[ -n "$name" ]] && _ICON_CACHE["$name"]="$glyph"
+  done < <(yq eval -r '.icons[] | "\(.name)\t\(.glyph)"' "$ICONS" 2>/dev/null)
+}
+_icons_load
+
 # Resolve an icon name from config/icons.yaml into a UTF glyph
 # Usage: get_icon "git" -> 󰊢
 get_icon() {
-  local name="$1" glyph
-  [[ -f "$ICONS" ]] || return 1
-  glyph="$(yq_find ".icons" "name" "$name" "glyph" "$ICONS")"
+  local name="$1" glyph="${_ICON_CACHE[$1]}"
+  if [[ -z "$glyph" && -f "$ICONS" ]]; then
+    glyph="$(yq_find ".icons" "name" "$name" "glyph" "$ICONS")"
+  fi
   case "${#glyph}" in
     4) printf "\u$glyph" ;;
     5) printf "\U$glyph" ;;
