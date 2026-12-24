@@ -39,7 +39,7 @@ render_list() {
   done
 
   ac
-  printf "\033[1;1H%s" "$(boxer "$BORDERC" "$body" "${HEADERC}Sync All Projects${RESET}" "$(( cols - 4 ))")"
+  printf "\033[1;1H%s" "$(boxer -L "$BORDERC" "$body" "${HEADERC}Sync All Projects${RESET}" "$(( cols - 4 ))")"
 }
 
 pushall_view() {

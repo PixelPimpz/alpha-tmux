@@ -38,11 +38,14 @@ _box_pill_colors() {
 }
 
 boxer() {
-  local  row_size=1
-  if [[ "$1" == "-r" ]]; then
-    row_size="${2:-1}"
-    shift 2
-  fi
+  local row_size=1 align="center"
+  while [[ "$1" == -* ]]; do
+    case "$1" in
+      -r) row_size="${2:-1}"; shift 2 ;;
+      -L) align="left"; shift ;;
+      *) break ;;
+    esac
+  done
   local color="${1:-$BORDERC}"
   local lines=()
   local max_len="${4:-0}" plain len
@@ -130,8 +133,14 @@ boxer() {
   for line in "${lines[@]}"; do
     _vlen="${_line_lens[$((_idx++))]}"
     local diff=$(( max_len - _vlen ))
-    local pad_l=$(( diff / 2 ))
-    local pad_r=$(( diff - pad_l ))
+    local pad_l pad_r
+    if [[ "$align" == "left" ]] && ! [[ "$style" == "pill" && -n "$title" && $_idx -eq 1 ]]; then
+      pad_l=0
+      pad_r=$diff
+    else
+      pad_l=$(( diff / 2 ))
+      pad_r=$(( diff - pad_l ))
+    fi
     local pl="" pr=""
     (( pad_l > 0 )) && printf -v pl "%*s" "$pad_l" ""
     (( pad_r > 0 )) && printf -v pr "%*s" "$pad_r" ""

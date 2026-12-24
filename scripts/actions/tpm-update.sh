@@ -65,7 +65,7 @@ tpm_update_view() {
     ac
     body="${ACCENTC}Error: TPM plugins directory not found.${RESET}"
     for (( i = 4; i < rows; i++ )); do body+=$'\n'" "; done
-    printf "\033[1;1H%s" "$(boxer "$BORDERC" "$body" "${HEADERC}TPM Update All${RESET}" "$(( cols - 4 ))")"
+    printf "\033[1;1H%s" "$(boxer -L "$BORDERC" "$body" "${HEADERC}TPM Update All${RESET}" "$(( cols - 4 ))")"
     read -rsn1
     exit 1
   fi
@@ -73,7 +73,7 @@ tpm_update_view() {
   ac
   body="${MUTEDC}Updating all TPM plugins...${RESET}"
   for (( i = 4; i < rows; i++ )); do body+=$'\n'" "; done
-  printf "\033[1;1H%s" "$(boxer "$BORDERC" "$body" "${HEADERC}TPM Update All${RESET}" "$(( cols - 4 ))")"
+  printf "\033[1;1H%s" "$(boxer -L "$BORDERC" "$body" "${HEADERC}TPM Update All${RESET}" "$(( cols - 4 ))")"
 
   results="$(
     for p in "$pdir"/*; do
@@ -89,7 +89,7 @@ tpm_update_view() {
   local line_cnt
   line_cnt=$(wc -l <<< "$body")
   for (( i = line_cnt + 3; i < rows; i++ )); do body+=$'\n'" "; done
-  printf "\033[1;1H%s" "$(boxer "$BORDERC" "$body" "${HEADERC}TPM Update All${RESET}" "$(( cols - 4 ))")"
+  printf "\033[1;1H%s" "$(boxer -L "$BORDERC" "$body" "${HEADERC}TPM Update All${RESET}" "$(( cols - 4 ))")"
   read -rsn1
 }
 

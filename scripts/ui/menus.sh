@@ -107,6 +107,7 @@ menus() {
     declare -gA ACTIVE_MENU_BTNS=()
     declare -gA NAV_GRID=()
     declare -gA BTN_BADGE=() COL_BTN_COUNTS=() CELL_NORM=() CELL_HIGH=()
+    NAV_GRID["menu_title"]="$(yq_get ".title" "$menu")"
 
     local num_cols=0
     num_cols=$(yq_len ".columns" "$menu")
@@ -246,16 +247,21 @@ menus() {
     fi
   done
 
-  # Step 4: Left-justify Trail/Breadcrumbs + Session in menu titlebar
-  local cur_s left_info plain_m plain_t pad pad_s="" full_title
-  cur_s="$(tmux display -p '#{session_name}' 2>/dev/null)"
-  left_info="${ACCENTC}Session: ${KEYC}${cur_s:-?}${RESET}"
+  # Step 4: Main menu shows PWD | Session; submenus show just the menu title
+  local plain_m full_title
   plain_m="$(stripper "${menu_text%%$'\n'*}")"
-  full_title="${title}  ${BRACKETC}|${RESET}  ${left_info}"
-  plain_t="$(stripper "$full_title")"
-  pad=$(( ${#plain_m} - ${#plain_t} ))
-  (( pad > 0 )) && printf -v pad_s "%*s" "$pad" ""
-  full_title+="$pad_s"
+  if (( depth <= 1 )); then
+    local cur_s left_info plain_t pad pad_s=""
+    cur_s="$(tmux display -p '#{session_name}' 2>/dev/null)"
+    left_info="${ACCENTC}Session: ${KEYC}${cur_s:-?}${RESET}"
+    full_title="${title}  ${BRACKETC}|${RESET}  ${left_info}"
+    plain_t="$(stripper "$full_title")"
+    pad=$(( ${#plain_m} - ${#plain_t} ))
+    (( pad > 0 )) && printf -v pad_s "%*s" "$pad" ""
+    full_title+="$pad_s"
+  else
+    full_title="${HEADERC}${NAV_GRID[menu_title]:-$title}${RESET}"
+  fi
 
   boxer "$BORDERC" "$menu_text" "$full_title" "${#plain_m}"
 }
