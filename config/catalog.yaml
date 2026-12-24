@@ -9,16 +9,11 @@ installed:
     icon: "plug"
     repo: "PixelPimpz/alpha-tetris"
     desc: "Pure-Bash Tetris in a vertical tmux popup"
-  - name: alpha-tetris
-    title: Alpha tetris
-    icon: plug
-    repo: local/alpha-tetris
-    desc: Local plugin
-  - name: alpha-cliamp
-    title: Alpha cliamp
-    icon: plug
-    repo: local/alpha-cliamp
-    desc: Local plugin
+  - name: "alpha-cliamp"
+    title: "Alpha cliamp"
+    icon: "music"
+    repo: "PixelPimpz/alpha-cliamp"
+    desc: "Cliamp music player mini-unit & popup"
 available:
   - name: "qotd"
     title: "QOTD"

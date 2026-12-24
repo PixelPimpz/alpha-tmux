@@ -13,7 +13,11 @@ at_logo_draw() {
   done
 
   local unit_w art
-  unit_w="$(( ${LAST_BOX_W:-80} / 2 - 2 ))"
+  if [[ -n "$LAST_BOX_W" && -n "${BOX_WIDTHS[0]}" ]]; then
+    unit_w=$(( LAST_BOX_W - 2 - BOX_WIDTHS[0] ))
+  else
+    unit_w=$(( ${LAST_BOX_W:-80} / 2 - 2 ))
+  fi
   if [[ "$unit_w" == "$_AT_LOGO_CACHED_W" && -n "$_AT_LOGO_BOX" ]]; then
     BOX_QUEUE+=("$_AT_LOGO_BOX")
     BOX_WIDTHS+=("$_AT_LOGO_BW")

@@ -111,6 +111,7 @@ sync() {
   local to_install=() to_update=() to_remove=()
   local repo plug plugd
   for repo in $( yq_each ".installed[].repo" "$CATALOG" ); do
+    [[ "$repo" == local/* ]] && continue
     plug="${repo##*/}"
     if [[ -d "$PLUGINS_D/$plug" ]]; then
       to_update+=("$plug")
@@ -156,25 +157,19 @@ update() {
   for plug in "$@"; do 
     plugd="${PLUGINS_D}/$plug"
     [[ -d "$plugd/.git" ]] || continue
-    if type -P "pv" &>/dev/null; then
-      git -C "$plugd" pull --ff-only --progress 2>&1 | pv -t -N "$plug" >/dev/null
-    else
-      git -C "$plugd" pull --ff-only
-    fi
+    GIT_TERMINAL_PROMPT=0 git -C "$plugd" pull --ff-only -q >/dev/null 2>&1 || true
   done
 }
 
 install() {
   local repo plug plugd url title ico desc
   for repo in "$@"; do
+    [[ "$repo" == local/* ]] && continue
     plug="${repo##*/}"
     plugd="${PLUGINS_D}/$plug"
+    [[ -d "$plugd" ]] && continue
     url="https://github.com/${repo}.git"
-    if type -P "pv" &>/dev/null; then
-      git clone --progress "$url" "$plugd" 2>&1 | pv -t -N "$plug" >/dev/null
-    else 
-      git clone -q "$url" "$plugd"
-    fi
+    GIT_TERMINAL_PROMPT=0 git clone -q "$url" "$plugd" >/dev/null 2>&1 || continue
     [[ -f "$plugd/plugin.yaml" ]] || continue
     title="$(get_opt "$plug" "title" "$plug")"
     ico="$(get_opt "$plug" "icon" "plug")"
