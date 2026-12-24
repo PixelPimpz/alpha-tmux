@@ -16,9 +16,8 @@ ICO_PASS="${SUCCESSC}$(get_icon "pass")${RESET}"
 ICO_FAIL="${FAILC}$(get_icon "fail")${RESET}"
 
 update_plugin() {
- local dir="$1"
- local name="${dir##*/}"
- local out res
+  local dir="$1" out_file="$2"
+  local out res
   out="$(cd "$dir" && GIT_TERMINAL_PROMPT=0 git pull 2>&1)"
   res=$?
 
@@ -39,20 +38,38 @@ update_plugin() {
   fi
 
   if (( res != 0 )); then
-    printf "%-20s %s %s\n" "[$name]" "$ICO_FAIL" "${FAILC}Update failed.${RESET}"
+    printf "%s\x1f%s\n" "$ICO_FAIL" "${FAILC}Update failed.${RESET}" > "$out_file"
   elif [[ "${out,,}" == *"up to date"* || "${out,,}" == *"up-to-date"* ]]; then
-    printf "%-20s %s %s\n" "[$name]" "$ICO_ACTIVE" "${MUTEDC}Up To Date${RESET}"
+    printf "%s\x1f%s\n" "$ICO_PASS" "${MUTEDC}Up To Date${RESET}" > "$out_file"
   else
     local chg
     chg="$(grep -oE '[0-9]+ files? changed' <<< "$out" || true)"
-   [[ -z "$chg" ]] && chg="updated"
-   printf "%-20s %s %s\n" "[$name]" "$ICO_PASS" "${SUCCESSC}Updated ($chg)${RESET}"
-   git -C "$dir" submodule update --init --recursive &>/dev/null
- fi
+    [[ -z "$chg" ]] && chg="updated"
+    git -C "$dir" submodule update --init --recursive &>/dev/null
+    printf "%s\x1f%s\n" "$ICO_PASS" "${SUCCESSC}Updated ($chg)${RESET}" > "$out_file"
+  fi
+}
+
+_tpm_render_box() {
+  local cols="$1" rows="$2" footer="$3"
+  local -n _names="$4" _icons="$5" _msgs="$6"
+  local body="" n line_cnt i
+  body=" "$'\n'
+  for n in "${_names[@]}"; do
+    printf -v line_cnt "  %-20s %s %s" "[$n]" "${_icons[$n]}" "${_msgs[$n]}"
+    body+="${line_cnt}"$'\n'
+  done
+  [[ -n "$footer" ]] && body+=" "$'\n'"${footer}"
+
+  line_cnt=$(wc -l <<< "$body")
+  for (( i = line_cnt + 3; i < rows; i++ )); do
+    body+=$'\n'" "
+  done
+  printf "\033[1;1H%s" "$(boxer -L "$BORDERC" "$body" "${HEADERC}TPM Update All${RESET}" "$(( cols - 4 ))")"
 }
 
 tpm_update_view() {
-  local cols rows body results i
+  local cols rows body i
   cols="$(tput cols)"
   rows="$(tput lines)"
   cursor off
@@ -63,33 +80,63 @@ tpm_update_view() {
 
   if [[ ! -d "$pdir" ]]; then
     ac
-    body="${ACCENTC}Error: TPM plugins directory not found.${RESET}"
+    body="  ${ACCENTC}Error: TPM plugins directory not found.${RESET}"
     for (( i = 4; i < rows; i++ )); do body+=$'\n'" "; done
     printf "\033[1;1H%s" "$(boxer -L "$BORDERC" "$body" "${HEADERC}TPM Update All${RESET}" "$(( cols - 4 ))")"
     read -rsn1
     exit 1
   fi
 
-  ac
-  body="${MUTEDC}Updating all TPM plugins...${RESET}"
-  for (( i = 4; i < rows; i++ )); do body+=$'\n'" "; done
-  printf "\033[1;1H%s" "$(boxer -L "$BORDERC" "$body" "${HEADERC}TPM Update All${RESET}" "$(( cols - 4 ))")"
+  local tmpd p name
+  tmpd="$(mktemp -d)"
+  trap 'rm -rf "$tmpd"; cursor on' EXIT INT TERM
 
-  results="$(
-    for p in "$pdir"/*; do
-      [[ -d "$p/.git" ]] && update_plugin "$p" &
+  local -a names=() pids=()
+  local -A icons=() msgs=() done_map=()
+  for p in "$pdir"/*; do
+    [[ -d "$p/.git" ]] || continue
+    name="${p##*/}"
+    names+=("$name")
+    icons["$name"]="${MUTEDC}•${RESET}"
+    msgs["$name"]="${MUTEDC}Updating...${RESET}"
+  done
+
+  ac
+  _tpm_render_box "$cols" "$rows" "  ${MUTEDC}Updating all TPM plugins...${RESET}" names icons msgs
+
+  for p in "$pdir"/*; do
+    [[ -d "$p/.git" ]] || continue
+    name="${p##*/}"
+    update_plugin "$p" "$tmpd/$name" &
+    pids+=($!)
+  done
+
+  local alive=1 changed pid rf ic ms
+  while (( alive )); do
+    alive=0
+    for pid in "${pids[@]}"; do
+      kill -0 "$pid" 2>/dev/null && { alive=1; break; }
     done
-    wait
-  )"
+    changed=0
+    for name in "${names[@]}"; do
+      [[ -n "${done_map[$name]}" ]] && continue
+      rf="$tmpd/$name"
+      if [[ -s "$rf" ]]; then
+        IFS=$'\x1f' read -r ic ms < "$rf"
+        icons["$name"]="$ic"
+        msgs["$name"]="$ms"
+        done_map["$name"]=1
+        changed=1
+      fi
+    done
+    (( changed )) && _tpm_render_box "$cols" "$rows" "  ${MUTEDC}Updating all TPM plugins...${RESET}" names icons msgs
+    (( alive )) && sleep 0.08
+  done
+  wait
 
   tmux source-file "${TMUX_CONFIG:-$HOME/.config/tmux/tmux.conf}" 2>/dev/null
-
-  ac
-  body="${results}"$'\n'" "$'\n'"${SUCCESSC}✔ Reloading tmux configuration...${RESET}"$'\n'" "$'\n'"${MUTEDC}Done. Press any key to return...${RESET}"
-  local line_cnt
-  line_cnt=$(wc -l <<< "$body")
-  for (( i = line_cnt + 3; i < rows; i++ )); do body+=$'\n'" "; done
-  printf "\033[1;1H%s" "$(boxer -L "$BORDERC" "$body" "${HEADERC}TPM Update All${RESET}" "$(( cols - 4 ))")"
+  _tpm_render_box "$cols" "$rows" "  ${SUCCESSC}✔ Reloading tmux configuration...${RESET}"$'\n'" "$'\n'"  ${MUTEDC}Done. Press any key to return...${RESET}" names icons msgs
+  rm -rf "$tmpd"
   read -rsn1
 }
 

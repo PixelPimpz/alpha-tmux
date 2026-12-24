@@ -32,7 +32,21 @@ cap_key() {
           while IFS= read -rsn1 -t 0.01 _extra; do
             _rest+="$_extra"
           done
-          _out="IGNORE" ;;
+          case "$_rest" in
+            "OP"|"[11~") _out="F1" ;;
+            "OQ"|"[12~") _out="F2" ;;
+            "OR"|"[13~") _out="F3" ;;
+            "OS"|"[14~") _out="F4" ;;
+            "[15~")      _out="F5" ;;
+            "[17~")      _out="F6" ;;
+            "[18~")      _out="F7" ;;
+            "[19~")      _out="F8" ;;
+            "[20~")      _out="F9" ;;
+            "[21~")      _out="F10" ;;
+            "[23~")      _out="F11" ;;
+            "[24~")      _out="F12" ;;
+            *)           _out="IGNORE" ;;
+          esac ;;
       esac ;;
     ""|$'\n'|$'\r')
       _out="ENTER" ;;
