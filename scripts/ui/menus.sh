@@ -199,6 +199,47 @@ menus() {
         (( r++ ))
       done
 
+      # Inject enabled plugins that opt into the main menu via `main_menu: "ON"`
+      if [[ "$menu" == "$PLUGIN_ROOT/config/menus/main.yaml" && -d "$PLUGIN_ROOT/plugins" ]]; then
+        local pfile plug p_enabled p_main p_col p_title p_icon p_start p_ui p_label
+        for pfile in "$PLUGIN_ROOT/plugins"/*/plugin.yaml; do
+          [[ -f "$pfile" ]] || continue
+          IFS=$'\x1f' read -r p_enabled p_main p_col p_title p_icon p_start p_ui p_label < <(
+            yq_fields ".enabled" ".main_menu" ".menu_col" ".title" ".icon" ".start" ".ui" ".menu_label" < "$pfile"
+          )
+          [[ "$p_enabled" == "ON" && "$p_main" == "ON" && -n "$p_ui" ]] || continue
+          p_col="${p_col:-1}"
+          [[ "$p_col" == "$c" ]] || continue
+
+          plug="$(basename "$(dirname "$pfile")")"
+          p_label="${p_label:-${p_title:-$plug}...}"
+          p_icon="${p_icon:-plug}"
+          p_start="${p_start:-init.sh}"
+
+          (( ${#p_label} > max_w )) && max_w="${#p_label}"
+          (( auto_key++ ))
+          local badge="$auto_key"
+          (( ${#badge} > 1 )) && has_multi_digit=1
+
+          ACTIVE_MENU_BTNS["${badge}_name"]="$p_label"
+          ACTIVE_MENU_BTNS["${badge}_comm"]="source \"$PLUGIN_ROOT/plugins/$plug/$p_start\" && $p_ui"
+          ACTIVE_MENU_BTNS["${badge}_icon"]="$p_icon"
+          ACTIVE_MENU_BTNS["${badge}_state"]="enabled"
+          ACTIVE_MENU_BTNS["${badge}_msg"]=""
+          ACTIVE_MENU_BTNS["${badge}_alt_comm"]=""
+          ACTIVE_MENU_BTNS["${badge}_stay"]=1
+          NAV_GRID["key_${badge}_col"]="$c"
+          NAV_GRID["key_${badge}_row"]="$r"
+          NAV_GRID["cell_${c}_${r}"]="$badge"
+
+          BTN_NAME["${c}_${r}"]="$p_label"
+          BTN_ICON["${c}_${r}"]="$p_icon"
+          BTN_BADGE["${c}_${r}"]="$badge"
+          BTN_STATE["${c}_${r}"]="enabled"
+          (( r++ ))
+        done
+      fi
+
       COL_BTN_COUNTS["$c"]="$r"
       (( r > max_rows )) && max_rows="$r"
     done

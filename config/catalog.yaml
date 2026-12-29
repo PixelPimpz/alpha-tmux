@@ -14,6 +14,11 @@ installed:
     icon: "music"
     repo: "PixelPimpz/alpha-cliamp"
     desc: "Cliamp music player mini-unit & popup"
+  - name: alpha-obsidian
+    title: Alpha Obsidian
+    icon: pencil
+    repo: PixelPimpz/alpha-obsidian
+    desc: ""
 available:
   - name: "qotd"
     title: "QOTD"
@@ -40,3 +45,8 @@ available:
     icon: "alpha"
     repo: "PixelPimpz/at-logo"
     desc: "Braille alpha placeholder when mid-right is empty"
+  - name: "alpha-obsidian"
+    title: "Alpha Obsidian"
+    icon: "pencil"
+    repo: "PixelPimpz/alpha-obsidian"
+    desc: "Obsidian vault launcher, note browser & search"
