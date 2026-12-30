@@ -328,8 +328,10 @@ main () {
             plug="${comm#detail:plug_ui:}"
             start="$( get_opt "$plug" "start" "init.sh")"
             ui="$( get_opt "$plug" "ui" "")"
-            [[ -f "$PLUGINS_D/$plug/$start" ]] && source "$PLUGINS_D/$plug/$start"
-            [[ -n "$ui" ]] && declare -F "$ui" >/dev/null && "$ui"
+            [[ -f "$PLUGINS_D/$plug/$start" && -n "$ui" ]] && (
+              source "$PLUGINS_D/$plug/$start"
+              declare -F "$ui" >/dev/null && "$ui"
+            )
             ;;
           *)
             pu_toast -t "Plugman" -d 1.5 "TODO: $comm" ;;

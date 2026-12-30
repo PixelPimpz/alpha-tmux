@@ -18,6 +18,7 @@ source "$UTILS/Stack.sh"
 source "$UTILS/yqtools.sh"
 source "$UTILS/plugtools.sh"
 source "$UTILS/clock.sh"
+source "$UTILS/dispatch.sh"
 source "$UI/breadcrumbs.sh"
 source "$UI/headers.sh"
 source "$UI/menus.sh"
@@ -28,7 +29,7 @@ main () {
   menu="${1:-$PLUGIN_ROOT/config/menus/main.yaml}" 
   [[ ! -f  $menu ]] && fatal "$menu not found"
   Stack_push NAV_STACK "$menu"
-  trap 'declare -F _ac_vis_stop >/dev/null && _ac_vis_stop; stty echo 2>/dev/null; cursor on' EXIT INT TERM
+  trap 'declare -F unit_stop >/dev/null && unit_stop; stty echo 2>/dev/null; cursor on' EXIT INT TERM HUP
   stty -echo 2>/dev/null
   cursor off
   #
@@ -79,7 +80,6 @@ main () {
     # READ INPUT
     local key_timeout=""
     if (( depth == 1 )); then
-      (( CLOCK_ACTIVE_HZ == 0 )) && declare -F ac_draw >/dev/null && clock_sub "ac_default" ":" 1
       clock_timeout key_timeout || key_timeout=""
     fi
     cap_key pressed "$key_timeout"
@@ -95,7 +95,7 @@ main () {
         refresh=0
         continue ;;
       q|Q)
-        declare -F _ac_vis_stop >/dev/null && _ac_vis_stop
+        declare -F unit_stop >/dev/null && unit_stop
         stty echo 2>/dev/null
         cursor on
         ac
@@ -105,7 +105,7 @@ main () {
         if (( depth > 1 )); then
           Stack_pop NAV_STACK discarded
         else
-          declare -F _ac_vis_stop >/dev/null && _ac_vis_stop
+          declare -F unit_stop >/dev/null && unit_stop
           stty echo 2>/dev/null
           cursor on
           ac
@@ -121,7 +121,7 @@ main () {
         fi
         continue ;;
       *)
-        (( depth == 1 )) && declare -F ac_key >/dev/null && ac_key "$pressed" && continue
+        (( depth == 1 )) && unit_key "$pressed" && continue
         [[ "$pressed" == "ENTER" ]] && pressed="$selected"
         if ! load_button "$pressed" "$current_menu"; then
           tmux status "Key $pressed not recognized."
@@ -140,7 +140,7 @@ main () {
           install)
             if [[ -n "${BTN[alt_comm]}" && "${BTN[alt_comm]}" != "null" ]]; then
               cursor on
-              eval "${BTN[alt_comm]}"
+              dispatch_comm "${BTN[alt_comm]}"
               cursor off
             else
               pu_toast -t "${BTN[name]}" -d 2.0 "Install action not configured."
@@ -148,17 +148,16 @@ main () {
             continue
             ;;
           enabled|*)
-            eval "target=\"${BTN[comm]}\""
-            if [[ -n "$target" && "$target" != "null" ]]; then
-              if is_yaml "$target"; then
-                Stack_push NAV_STACK "$target"
+            if [[ -n "${BTN[comm]}" && "${BTN[comm]}" != "null" ]]; then
+              if [[ "${BTN[comm]}" == menu:* ]]; then
+                dispatch_comm "${BTN[comm]}"
               else
-                cursor on 
-                eval "${BTN[comm]}"
+                cursor on
+                dispatch_comm "${BTN[comm]}"
                 local exit_c="$?"
                 cursor off
                 (( exit_c == 0 )) && [[ ! "${BTN[stay]:-0}" =~ ^(1|true)$ ]] && NAV_STACK=("$menu")
-               fi
+              fi
               unset _ALPHA_COLORIZER_SH
               source "$PLUGIN_ROOT/scripts/utils/colorizer.sh"
             fi

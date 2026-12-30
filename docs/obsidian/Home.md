@@ -12,6 +12,8 @@ tags:
 ## Maps of Content
 
 - [[Architecture]] — Entrypoint, main event loop (`scripts/io-loop.sh`), and core utilities
+- [[System UML]] — Component, dependency, sequence, and schema UML diagrams
+- [[Architectural Audit]] — Evaluation against Unix ideals, DRY, separation of concerns, and library groupings
 - [[Menus & Navigation]] — YAML-driven multi-column menus, button states, and keybindings
 - [[Plugin System]] — `aTmux Plugman`, `plugin.yaml` spec, unit slots, and `config/catalog.yaml`
 - [[Session Blueprints]] — 100% Blueprint-compatible session save/load format and project switcher

@@ -26,8 +26,13 @@ Plugins live in `plugins/<name>/` and require:
    only_main: 1         # 1 = render only on main menu
    start: "init.sh"
    draw: "my_plugin_draw"
+   ui: "my_plugin_ui"     # optional; launched in an isolated subshell
+   key: "my_plugin_key"   # optional; in-process keypress hook via unit_key
+   on_exit: "my_cleanup"  # optional; loop-exit cleanup via unit_stop
+   on_disable: "my_stop"  # optional; runs when disabled in Plugman
    ```
 2. **`init.sh`**
+   Prefix globals and functions with `_MY_PLUGIN_` / `my_plugin_` to avoid collisions when `draw`/`key`/`on_exit` are `source`d into `io-loop.sh`.
    ```bash
    #!/usr/bin/env bash
    [[ -n "$_ALPHA_MY_PLUGIN_SH" ]] && return 0

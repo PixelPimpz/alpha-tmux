@@ -1,15 +1,15 @@
 title: "TMUX Control"
 columns:
   - title: "Tmux Control Center"
-    buttons: 
-    - name: "TPM Update..."
-      icon: "update"
-      comm: "$ACTIONS/tpm_update_interactive.sh" 
+    buttons:
+      - name: "TPM Update..."
+        icon: "update"
+        comm: "action:tpm_update_interactive.sh"
 
-    - name: "TPM Update All"
-      icon: "update"
-      comm: "$ACTIONS/tpm-update.sh"
-    
-    - name: "Reload TMUX config"
-      icon: "undo"
-      comm: '$ACTIONS/reload-tmux.sh'
+      - name: "TPM Update All"
+        icon: "update"
+        comm: "action:tpm-update.sh"
+
+      - name: "Reload TMUX config"
+        icon: "undo"
+        comm: "action:reload-tmux.sh"

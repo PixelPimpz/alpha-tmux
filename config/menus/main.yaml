@@ -4,55 +4,54 @@ columns:
     buttons:
       - name: "Load Session..."
         icon: "new_session"
-        comm: "$ACTIONS/load_session.sh"
+        comm: "action:load_session.sh"
 
       - name: "Load Project..."
         icon: "jump"
-        comm: "$ACTIONS/to_project.sh" 
+        comm: "action:to_project.sh"
 
       - name: "Save Session"
         icon: "floppy"
-        comm: "$ACTIONS/save_session.sh"
+        comm: "action:save_session.sh"
 
   - title: "Controls"
     buttons:
       - name: "Session Manager..."
         icon: "submodule"
-        comm: "$MENUS/session.yaml"
+        comm: "menu:session.yaml"
 
       - name: "TMUX Control..."
         icon: "tmux"
-        comm: '$MENUS/tmux_control.yaml'
+        comm: "menu:tmux_control.yaml"
 
       - name: "aTmux Plugman..."
         icon: "alpha"
-        comm: '$ACTIONS/plugman.sh'
+        comm: "action:plugman.sh"
 
       - name: "Git Control..."
         icon: "git"
-        comm: "$MENUS/git_control.yaml"
+        comm: "menu:git_control.yaml"
 
       - name: "System Control..."
         icon: "gear"
-        comm: '$MENUS/syscontrol.yaml'
+        comm: "menu:syscontrol.yaml"
 
   - title: "Lifecycle"
     buttons:
       - name: "New NVIM Session"
         icon: "neovim"
-        if: "command -v nvim"
+        if: "cmd:nvim"
         alt: "dimmed"
-        comm: "nvim"
+        comm: "cmd:nvim"
 
       - name: "New AI Session"
-        icon: "ai" 
-        comm: "ac; agy"
-      
+        icon: "ai"
+        comm: "sh:ac; agy"
+
       - name: "Kill Session"
         icon: "kill"
-        comm: "tmux kill-session"
-        
+        comm: "tmux:kill-session"
+
       - name: "Kill Server"
         icon: "kill"
-        comm: "tmux kill-server"
-
+        comm: "tmux:kill-server"

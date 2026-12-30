@@ -62,6 +62,7 @@ alpha-tmux/
 | `boxer.sh` | Box drawing and queued side-by-side unit rendering (`flush_boxes`) |
 | `pop.sh` & `pop/` | Tmux popup helpers (`popped`, `pu_toast`, `pu_confirm`, `pu_input`, `pu_buttons`, `pu_auth`) |
 | `plugtools.sh` | Plugin option getters/setters and unit slot scanning/rendering |
+| `dispatch.sh` | Menu intent dispatch (`dispatch_comm`), predicate checks (`eval_if`), and label tokens (`expand_label`) |
 | `icons.sh` | Resolves icon names from `config/icons.yaml` to Nerd Font glyphs |
 
 ## Related

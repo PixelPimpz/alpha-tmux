@@ -51,13 +51,13 @@ unit_reset() {
 
 _unit_scan() {
   (( ${#_UNIT_PLUGS[@]} > 0 )) && return 0
-  local plugd plug pfile enabled punit only_main start draw
+  local plugd plug pfile enabled punit only_main start draw key_fn stop_fn
   for plugd in "$PLUGINS_D"/*; do
     pfile="$plugd/plugin.yaml"
     [[ -f "$pfile" ]] || continue
     plug="$(basename "$plugd")"
-    IFS=$'\x1f' read -r enabled punit only_main start draw < <(
-      yq_fields ".enabled" ".unit" ".only_main" ".start" ".draw" < "$pfile"
+    IFS=$'\x1f' read -r enabled punit only_main start draw key_fn stop_fn < <(
+      yq_fields ".enabled" ".unit" ".only_main" ".start" ".draw" ".key" ".on_exit" < "$pfile"
     )
     _UNIT_PLUGS+=("$plug")
     _UNIT_META["${plug}:enabled"]="${enabled:-ON}"
@@ -65,6 +65,8 @@ _unit_scan() {
     _UNIT_META["${plug}:only_main"]="${only_main:-1}"
     _UNIT_META["${plug}:start"]="${start:-init.sh}"
     _UNIT_META["${plug}:draw"]="${draw:-${plug}_draw}"
+    _UNIT_META["${plug}:key"]="$key_fn"
+    _UNIT_META["${plug}:stop"]="$stop_fn"
   done
 }
 
@@ -92,6 +94,31 @@ unit() {
       source "$plugd/$start"
       declare -F "$draw" >/dev/null && "$draw"
     fi
+  done
+}
+
+# Dispatch an unhandled keypress to enabled plugins declaring a `key:` handler.
+unit_key() {
+  local pressed="$1" plug enabled key_fn
+  _unit_scan
+  for plug in "${_UNIT_PLUGS[@]}"; do
+    enabled="${_UNIT_META["${plug}:enabled"]}"
+    [[ "$enabled" =~ ^(ON|1|true)$ ]] || continue
+    key_fn="${_UNIT_META["${plug}:key"]}"
+    [[ -n "$key_fn" ]] || continue
+    declare -F "$key_fn" >/dev/null && "$key_fn" "$pressed" && return 0
+  done
+  return 1
+}
+
+# Run `on_exit` cleanup hooks for enabled plugins on loop exit.
+unit_stop() {
+  local plug enabled stop_fn
+  for plug in "${_UNIT_PLUGS[@]}"; do
+    enabled="${_UNIT_META["${plug}:enabled"]}"
+    [[ "$enabled" =~ ^(ON|1|true)$ ]] || continue
+    stop_fn="${_UNIT_META["${plug}:stop"]}"
+    [[ -n "$stop_fn" ]] && declare -F "$stop_fn" >/dev/null && "$stop_fn"
   done
 }
 

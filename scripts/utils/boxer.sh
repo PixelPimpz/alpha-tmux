@@ -240,7 +240,7 @@ flush_boxes() {
       (( b > 0 )) && row_str+="$gutter"
       row_str+="$cell"
     done
-    printf "%s%s\n" "$pad_s" "$row_str"
+    printf "\033[2K%s%s\n" "$pad_s" "$row_str"
   done
 
     LAST_BOX_WIDTHS=("${BOX_WIDTHS[@]}")

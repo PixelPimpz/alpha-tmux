@@ -1,11 +1,11 @@
 # ===================================================================== #
 # syscontrol.yaml
-# Quit to Desktop 
-# Save (session) + Quit to Desktop 
-# Logout current user 
+# Quit to Desktop
+# Save (session) + Quit to Desktop
+# Logout current user
 # Restart System
 # Run full system update (use package manager in preferences)
-# Install package(s) 
+# Install package(s)
 #
 # ===================================================================== #
 title: "System Control"
@@ -14,21 +14,20 @@ columns:
     buttons:
       - name: "Desktop Logout"
         icon: "logout"
-        comm: "$ACTIONS/syscontrol.sh logout"
+        comm: "action:syscontrol.sh logout"
 
       - name: "System Reboot"
         icon: "restart"
-        comm: "$ACTIONS/syscontrol.sh reboot"
+        comm: "action:syscontrol.sh reboot"
 
       - name: "System Shutdown"
         icon: "poweroff"
-        comm: "$ACTIONS/syscontrol.sh poweroff"
+        comm: "action:syscontrol.sh poweroff"
 
       - name: "Reboot to EFI/BIOS"
-      - name: "Reboot to EFI/BIOS"
         icon: "chip"
-        comm: "$ACTIONS/syscontrol.sh bios"
+        comm: "action:syscontrol.sh bios"
 
       - name: "Soft System Reboot"
         icon: "restart"
-        comm: "$ACTIONS/syscontrol.sh soft-reboot"
+        comm: "action:syscontrol.sh soft-reboot"

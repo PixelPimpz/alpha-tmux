@@ -4,4 +4,4 @@ columns:
     buttons:
       - name: "Reload TMUX config"
         icon: "undo"
-        comm: '$ACTIONS/reload-tmux.sh'
+        comm: "action:reload-tmux.sh"

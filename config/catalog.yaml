@@ -19,6 +19,11 @@ installed:
     icon: pencil
     repo: PixelPimpz/alpha-obsidian
     desc: ""
+  - name: "at-logo"
+    title: "aTmux Logo"
+    icon: "alpha"
+    repo: "PixelPimpz/at-logo"
+    desc: "Braille alpha placeholder when mid-right is empty"
 available:
   - name: "qotd"
     title: "QOTD"

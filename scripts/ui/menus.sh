@@ -8,6 +8,8 @@ source "$PLUGIN_ROOT/scripts/utils/boxer.sh"
 source "$PLUGIN_ROOT/scripts/utils/formats.sh"
 source "$PLUGIN_ROOT/scripts/utils/colorizer.sh"
 source "$PLUGIN_ROOT/scripts/utils/profiler.sh"
+source "$PLUGIN_ROOT/scripts/utils/plugtools.sh"
+source "$PLUGIN_ROOT/scripts/utils/dispatch.sh"
 
 load_button() {
   local KEY="$1" file="${2:-$PLUGIN_ROOT/config/menus/main.yaml}"
@@ -143,24 +145,22 @@ menus() {
         local b_if="${BTN[if]:-true}"
         local b_alt="${BTN[alt]:-dimmed}"
 
-        if [[ "$b_if" != "true" ]]; then
-          if ! eval "$b_if" &>/dev/null; then
-            case "$b_alt" in
-              no-display|hide|hidden)
-                continue ;;
-              toast|warning|notice)
-                b_state="toast" ;;
-              install)
-                b_state="install" ;;
-              dimmed|disabled|*)
-                b_state="dimmed" ;;
-            esac
-          fi
+        if ! eval_if "$b_if"; then
+          case "$b_alt" in
+            no-display|hide|hidden)
+              continue ;;
+            toast|warning|notice)
+              b_state="toast" ;;
+            install)
+              b_state="install" ;;
+            dimmed|disabled|*)
+              b_state="dimmed" ;;
+          esac
         fi
 
-        # Expand dynamic name (e.g. $(get_option startup))
-        local b_name="${BTN[name]}"
-        eval "b_name=\"$b_name\""
+        # Expand dynamic name tokens (e.g. {{opt:startup|[4 Options...]}})
+        local b_name
+        b_name="$(expand_label "${BTN[name]}")"
         local len="${#b_name}"
         (( len > max_w )) && max_w="$len"
 
@@ -222,7 +222,7 @@ menus() {
           (( ${#badge} > 1 )) && has_multi_digit=1
 
           ACTIVE_MENU_BTNS["${badge}_name"]="$p_label"
-          ACTIVE_MENU_BTNS["${badge}_comm"]="source \"$PLUGIN_ROOT/plugins/$plug/$p_start\" && $p_ui"
+          ACTIVE_MENU_BTNS["${badge}_comm"]="plugin:${plug}:${p_start}:${p_ui}"
           ACTIVE_MENU_BTNS["${badge}_icon"]="$p_icon"
           ACTIVE_MENU_BTNS["${badge}_state"]="enabled"
           ACTIVE_MENU_BTNS["${badge}_msg"]=""

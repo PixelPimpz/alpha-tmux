@@ -22,13 +22,15 @@ columns:
     buttons:
       - name: "Button Label"
         icon: "gear"
-        comm: "$ACTIONS/my_action.sh"
-        if: "command -v some_tool"   # optional condition
-        alt: "dimmed"                 # dimmed | toast | install
+        comm: "action:my_action.sh"    # menu: | action: | util: | plugin: | tmux: | cmd: | sh:
+        if: "cmd:some_tool"           # cmd:<bin> | opt:<k>==<v> | plug:<p>.<k>==<v>
+        alt: "dimmed"                 # dimmed | toast | install | hidden
         msg: "Unavailable message"    # used when alt == toast
         alt_comm: "..."               # used when alt == install
         stay: 1                       # stay on current menu after action
 ```
+
+Dynamic labels can use `{{opt:key|fallback}}` or `{{plug:plugin.prop|fallback}}` tokens.
 
 ## Available Environment Variables in `comm`
 
