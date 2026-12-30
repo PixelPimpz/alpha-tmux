@@ -37,9 +37,8 @@ An altitude view of `alpha-tmux` evaluated against **Unix ideals**, **DRY**, **S
 - **`pop.sh` + `pop/pu_*.sh`**: Shared tmux popup primitives (`popped`, `popsizer`, `pu_toast`, `pu_confirm`, `pu_input`, `pu_buttons`, `pu_auth`).
 
 ### Duplication Found
-- **ANSI stripping**: `boxer.sh` defines `_box_strip_ansi()` even though `formats.sh` (which `boxer.sh` already sources) defines `stripper()`.
-- **Interactive picker boilerplate**: `load_session.sh`, `delete_session.sh`, `to_project.sh`, and `select-theme.sh` each implement their own `load_menu()` / `draw_menu()` / `cap_key` input loop instead of sharing a generic picker/grid abstraction (even though `render_grid.sh` exists in `scripts/utils/`).
 - **`PLUGIN_ROOT` boilerplate**: Almost every script repeats `SCRIPT_PATH="$(readlink -f ...)"` and `PLUGIN_ROOT="$(cd ... && pwd)"` despite `pathfinder.sh` (`get_plug_root`).
+- **Remaining picker loops**: `to_project.sh` and `select-theme.sh` still use custom `draw_menu()` / `cap_key` loops (whereas `load_session.sh` and `delete_session.sh` now share `session_menu_load` / `session_menu_draw` in `list_sessions.sh`).
 
 ---
 
@@ -50,7 +49,7 @@ An altitude view of `alpha-tmux` evaluated against **Unix ideals**, **DRY**, **S
 - **Minimal core + Plugman addons**: Optional integrations (`alpha-obsidian`, `alpha-cliamp`, `alpha-tetris`) live in `plugins/` and opt into the main menu via `main_menu: "ON"` in `plugin.yaml` rather than hardcoding into `config/menus/main.yaml`.
 
 ### Boundary Leaks Found
-- **Circular `source` between `pop.sh` and `pop/pu_*.sh`**: `pop.sh` sources all `pop/pu_*.sh` files at the bottom, while each `pop/pu_*.sh` sources `pop.sh` at the top. It works due to `_ALPHA_POP_SH` guards, but a clean one-way hierarchy (`pop_core.sh` ← `pu_*.sh` ← `pop.sh`) would be cleaner.
+- *(Resolved)* `pop.sh` ↔ `pop/pu_*.sh` circular sourcing was replaced with a one-way hierarchy (`pop/pop_base.sh` ← `pop/pu_*.sh` ← `pop.sh`).
 
 ---
 
@@ -71,8 +70,9 @@ An altitude view of `alpha-tmux` evaluated against **Unix ideals**, **DRY**, **S
 
 ## 5. Recommended Refactoring Backlog (Optional)
 
-- [ ] Replace `_box_strip_ansi` in `boxer.sh` with `stripper` from `formats.sh`.
+- [x] Replace `_box_strip_ansi` in `boxer.sh` with `stripper` from `formats.sh`.
 - [x] Replace hardcoded `ac_key` / `ac_draw` / `_ac_vis_stop` checks in `io-loop.sh` with generic `unit_key` / `unit_stop` hooks in `plugtools.sh` and subshell-isolate `ui:` launchers.
-- [ ] Split `pop.sh` into `pop_base.sh` (`popsizer`, `popped`) sourced by `pop/pu_*.sh`, with `pop.sh` as the barrel import.
-- [ ] Extract a shared interactive list-picker helper for `load_session.sh`, `delete_session.sh`, `to_project.sh`, and `select-theme.sh`.
+- [x] Split `pop.sh` into `pop/pop_base.sh` (`popsizer`, `popped`) sourced by `pop/pu_*.sh`, with `pop.sh` as the barrel import.
+- [x] Extract shared `session_menu_load` / `session_menu_draw` into `list_sessions.sh` for `load_session.sh` and `delete_session.sh`.
+- [ ] Extract a shared interactive picker helper for `to_project.sh` and `select-theme.sh`.
 - [ ] Consolidate `nerds.sh` and `icons.sh` if `nerds.sh` is only used by icon picking.

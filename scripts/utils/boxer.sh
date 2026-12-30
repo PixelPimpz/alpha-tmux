@@ -16,16 +16,6 @@ BOX_QUEUE=()
 BOX_WIDTHS=()
 BOX_HAS_TITLE=()
 
-_box_strip_ansi() {
-  local s="$1" out=""
-  printf -v s "%b" "$s"
-  while [[ "$s" =~ ^([^$'\x1b']*)$'\x1b'\[[0-9\;]*m(.*)$ ]]; do
-    out+="${BASH_REMATCH[1]}"
-    s="${BASH_REMATCH[2]}"
-  done
-  _BOX_PLAIN="${out}${s}"
-}
-
 _box_pill_colors() {
   local hex="${BG_HEX:-#3c3836}"
   if [[ "$hex" != "$_BOX_HEX_KEY" ]]; then
@@ -66,7 +56,7 @@ boxer() {
   # 2. Calculate maximum visible text width (ignoring ANSI escape codes)
   local -a _line_lens=()
   for line in "${lines[@]}"; do
-    _box_strip_ansi "$line"
+    stripper -v _BOX_PLAIN "$line"
     len="${#_BOX_PLAIN}"
     _line_lens+=("$len")
     (( len > max_len )) && max_len="$len"
@@ -75,7 +65,7 @@ boxer() {
   local title="$3"
   if [[ -n "$title" ]]; then
     local title_len
-    _box_strip_ansi "$title"
+    stripper -v _BOX_PLAIN "$title"
     title_len="${#_BOX_PLAIN}"
 
     # Micro-justification: If button width and title length have opposite parity,
@@ -88,7 +78,7 @@ boxer() {
       else
         title="${title/ /  }"
       fi
-      _box_strip_ansi "$title"
+      stripper -v _BOX_PLAIN "$title"
       title_len="${#_BOX_PLAIN}"
     fi
     if [[ -z "$4" ]]; then

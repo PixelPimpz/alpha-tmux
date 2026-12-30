@@ -11,7 +11,7 @@ source "$UTILS/colorizer.sh"
 source "$UTILS/boxer.sh"
 source "$UTILS/navigator.sh"
 # shellcheck source=/dev/null
-source "$UTILS/pop.sh"
+source "$UTILS/pop/pop_base.sh"
 
 # Prompt the user for text input in a centered tmux popup (prints input to stdout; returns 1 on cancel)
 # Usage: pu_input <prompt_msg> [initial_value] [popup_title] [btn_labels...]

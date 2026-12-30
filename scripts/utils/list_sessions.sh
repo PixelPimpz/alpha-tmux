@@ -78,6 +78,40 @@ out() {
   done
 }
 
+# Populate a target array with formatted session lines (optional filter flag, e.g. -s).
+session_menu_load() {
+  local -n _dest="$1"
+  local filter="${2:-}" line
+  _dest=()
+  while IFS= read -r line; do
+    [[ -n "$line" ]] && _dest+=( "$line" )
+  done < <(list_sessions $filter)
+}
+
+# Render a full-height bordered session selection list.
+session_menu_draw() {
+  local -n _items="$1"
+  local selected="${2:-0}" title="${3:-Select session}"
+  local ico cursor cols rows body="" i used
+  ico="$(get_icon "cursor")"
+  cols="$(tput cols)"
+  rows="$(tput lines)"
+  ac
+
+  for i in "${!_items[@]}"; do
+    cursor=" "
+    (( i == selected )) && cursor="${ACCENTC}${ico}${RESET}"
+    body+="${cursor} ${_items[$i]}"$'\n'
+  done
+
+  used=$(( ${#_items[@]} + 3 ))
+  for (( i = used; i < rows; i++ )); do
+    body+=" "$'\n'
+  done
+
+  printf "\033[1;1H%s" "$(boxer "$BORDERC" "$body" "${HEADERC}${title}${RESET}" "$(( cols - 4 ))")"
+}
+
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
   list_sessions "${@}"
 fi

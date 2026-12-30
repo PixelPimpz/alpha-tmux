@@ -16,13 +16,22 @@ get_margin() {
 }
 
 stripper() {
-  local s="$*" out=""
+  local _strip_var=""
+  if [[ "$1" == "-v" ]]; then
+    _strip_var="$2"
+    shift 2
+  fi
+  local s="$*" _strip_out=""
   printf -v s "%b" "$s"
   while [[ "$s" =~ ^([^$'\x1b']*)$'\x1b'\[[0-9\;]*m(.*)$ ]]; do
-    out+="${BASH_REMATCH[1]}"
+    _strip_out+="${BASH_REMATCH[1]}"
     s="${BASH_REMATCH[2]}"
   done
-  printf "%s\n" "${out}${s}"
+  if [[ -n "$_strip_var" ]]; then
+    printf -v "$_strip_var" "%s" "${_strip_out}${s}"
+  else
+    printf "%s\n" "${_strip_out}${s}"
+  fi
 }
 
 center() {

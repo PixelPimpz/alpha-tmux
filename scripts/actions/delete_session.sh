@@ -23,34 +23,8 @@ BLUEPRINTS_D="${BLUEPRINTS_D/#\~/$HOME}"
 
 BLUEPRINTS=()
 
-load_menu() {
-  BLUEPRINTS=()
-  while IFS= read -r line; do
-    [[ -n "$line" ]] && BLUEPRINTS+=( "$line" )
-  done < <(list_sessions -s)
-}
-
-draw_menu() {
-  local ico cursor selected="${1:-0}"
-  local cols rows body="" i
-  ico="$(get_icon "cursor")"
-  cols="$(tput cols)"
-  rows="$(tput lines)"
-  ac
-
-  for i in "${!BLUEPRINTS[@]}"; do
-    cursor=" "
-    (( i == selected )) && cursor="${ACCENTC}${ico}${RESET}"
-    body+="${cursor} ${BLUEPRINTS[$i]}"$'\n'
-  done
-
-  local used=$(( ${#BLUEPRINTS[@]} + 3 ))
-  for (( i = used; i < rows; i++ )); do
-    body+=" "$'\n'
-  done
-
-  printf "\033[1;1H%s" "$(boxer "$BORDERC" "$body" "${HEADERC}Select session to delete${RESET}" "$(( cols - 4 ))")"
-}
+load_menu() { session_menu_load BLUEPRINTS "-s"; }
+draw_menu() { session_menu_draw BLUEPRINTS "${1:-0}" "Select session to delete"; }
 
 
 delete_session_view() {

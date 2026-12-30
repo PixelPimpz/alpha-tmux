@@ -10,7 +10,7 @@ source "$UTILS/formats.sh"
 source "$UTILS/colorizer.sh"
 source "$UTILS/boxer.sh"
 # shellcheck source=/dev/null
-source "$UTILS/pop.sh"
+source "$UTILS/pop/pop_base.sh"
 source "$UTILS/pop/pu_buttons.sh"
 
 pu_confirm() {

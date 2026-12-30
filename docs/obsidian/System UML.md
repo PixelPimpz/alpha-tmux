@@ -96,10 +96,12 @@ flowchart LR
     LS --> ICONS
     LS --> PROF
 
-    POP["pop.sh"] --> COLOR
-    POP --> NAV
-    POP --> FMT
-    POP <--> PU["pop/pu_*.sh"]
+    POPBASE["pop/pop_base.sh"] --> COLOR
+    POPBASE --> NAV
+    POPBASE --> FMT
+    PU["pop/pu_*.sh"] --> POPBASE
+    POP["pop.sh"] --> POPBASE
+    POP --> PU
 
     PKG["pkgman.sh"] --> FMT
     PKG --> PROF
