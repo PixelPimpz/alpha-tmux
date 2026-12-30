@@ -83,7 +83,7 @@ dispatch_comm() {
       read -r -a args <<< "${comm#cmd:}"
       "${args[@]}" ;;
     sh:*)
-      bash -c "${comm#sh:}" ;;
+      bash -c "source \"$UTILS/formats.sh\"; ${comm#sh:}" ;;
     *)
       local target
       eval "target=\"$comm\""
