@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Msin Execution Loop / Event Loop
+[[ "$(locale charmap 2>/dev/null)" == "UTF-8" ]] || export LC_ALL=C.UTF-8
 SCRIPT_PATH="$( readlink -f "${BASH_SOURCE[0]}" )"
 PLUGIN_ROOT="$( cd "$( dirname "$SCRIPT_PATH" )/.." && pwd )"
 ACTIONS="$PLUGIN_ROOT/scripts/actions"
