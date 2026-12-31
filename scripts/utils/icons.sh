@@ -29,8 +29,8 @@ get_icon() {
     glyph="$(yq_find ".icons" "name" "$name" "glyph" "$ICONS")"
   fi
   case "${#glyph}" in
-    4) printf "\u$glyph" ;;
-    5) printf "\U$glyph" ;;
+    4) LC_ALL=C.UTF-8 printf "\u$glyph" ;;
+    5) LC_ALL=C.UTF-8 printf "\U$glyph" ;;
     *) printf "?" ;;
   esac
 }

@@ -121,7 +121,7 @@ main () {
         fi
         continue ;;
       *)
-        (( depth == 1 )) && unit_key "$pressed" && continue
+        (( depth == 1 )) && unit_key "$pressed" && { refresh=2; continue; }
         [[ "$pressed" == "ENTER" ]] && pressed="$selected"
         if ! load_button "$pressed" "$current_menu"; then
           tmux display-message "Key $pressed not recognized."
