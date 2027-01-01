@@ -96,20 +96,19 @@ session_menu_draw() {
   ico="$(get_icon "cursor")"
   cols="$(tput cols)"
   rows="$(tput lines)"
-  ac
 
   for i in "${!_items[@]}"; do
     cursor=" "
     (( i == selected )) && cursor="${ACCENTC}${ico}${RESET}"
-    body+="${cursor} ${_items[$i]}"$'\n'
+    body+="  ${cursor} ${_items[$i]}"$'\n'
   done
 
-  used=$(( ${#_items[@]} + 3 ))
+  used=$(( ${#_items[@]} + 5 ))
   for (( i = used; i < rows; i++ )); do
     body+=" "$'\n'
   done
 
-  printf "\033[1;1H%s" "$(boxer "$BORDERC" "$body" "${HEADERC}${title}${RESET}" "$(( cols - 4 ))")"
+  printf "\033[1;1H%s" "$(boxer -L "$BORDERC" "$body" "${HEADERC}${title}${RESET}" "$(( cols - 4 ))")"
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then

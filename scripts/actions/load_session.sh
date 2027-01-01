@@ -129,7 +129,7 @@ main() {
 
   local w h
   read -r w h < <( popsizer "Select session to load" "" "${BLUEPRINTS[@]}" )
-  (( w += 4 )); (( h += 2 ))
+  (( w += 8 )); (( h += 2 ))
 
   popped -p "" "Load Session" "d" "$w" "$h" "$SCRIPT_SELF" view
 }

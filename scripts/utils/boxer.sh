@@ -120,6 +120,9 @@ boxer() {
   if [[ "$style" == "pill" && -n "$title" ]]; then
     _line_lens=("$title_len" "${_line_lens[@]}")
   fi
+  local _termw="${COLUMNS:-$(tput cols 2>/dev/null || echo 80)}"
+  local _box_pad=$(( (_termw - (max_len + 4)) / 2 ))
+  (( _box_pad < 0 )) && _box_pad=0
   for line in "${lines[@]}"; do
     _vlen="${_line_lens[$((_idx++))]}"
     local diff=$(( max_len - _vlen ))
@@ -137,7 +140,11 @@ boxer() {
     if [[ "$style" == "pill" ]]; then
       local row_line="${line//${RESET}/${RESET}${TEXTC}${pill_bg}}"
       row_line="${row_line//\\e\[0m/\\e\[0m${TEXTC}${pill_bg}}"
-      cur_box+=("${pill_fg}▐${pill_bg}${TEXTC} ${pl}${row_line}${pr} ${RESET}${pill_fg}▌${RESET}")
+      if [[ "$align" == "left" && "$row_size" -le 1 && "$_box_pad" -eq 0 ]]; then
+        cur_box+=("${pill_fg}▐${pill_bg}${TEXTC} ${pl}${row_line}${pr}"$'\x1b'"[K"$'\x1b'"[$((max_len + 4))G${RESET}${pill_fg}▌${RESET}")
+      else
+        cur_box+=("${pill_fg}▐${pill_bg}${TEXTC} ${pl}${row_line}${pr} ${RESET}${pill_fg}▌${RESET}")
+      fi
     else
       cur_box+=("${color}│${RESET} ${pl}${line}${pr} ${color}│${RESET}")
     fi

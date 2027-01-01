@@ -78,8 +78,7 @@ draw_menu() {
     exit 0
   fi
 
-  ac
-  printf "\n"
+  printf "\033[1;1H"
 
   # load icons needed into cache. Keepin' it fast!
   local selector git folder check
@@ -117,22 +116,22 @@ draw_menu() {
     is_git   "$p_name" &>/dev/null && icon="$git" || icon="$folder"
     is_dirty "$p_name" &>/dev/null && dirty="*"   || dirty=""
     [[ "${p_name##*/}" == "$def_proj" ]] && star="${GOLDC}$(get_icon "active")${RESET}"
-    body+="${cursor}[$num] ${icon} ${p_name##*/} ${dirty} ${star}"$'\n'
+    body+="  ${cursor}[$num] ${icon} ${p_name##*/} ${dirty} ${star}"$'\n'
   done
 
-  local used=$(( ${#PROJECTS[@]} + 6 ))
+  local used=$(( ${#PROJECTS[@]} + 8 ))
   for (( i = used; i < rows; i++ )); do
     body+=" "$'\n'
   done
   if [[ "$USE" == "default" ]]; then
-    body+="${MUTEDC}$(keys "ENTER") to set default • $(keys "ESC") to cancel${RESET}"
+    body+="  ${MUTEDC}$(keys "ENTER") to set default • $(keys "ESC") to cancel${RESET}"
   else
-    body+="${MUTEDC}$(keys "TAB") to toggle mode: ${TEXTC}Window ${ACCENTC}$(get_icon "toggle")${TEXTC} Session${RESET}"
+    body+="  ${MUTEDC}$(keys "TAB") to toggle mode: ${TEXTC}Window ${ACCENTC}$(get_icon "toggle")${TEXTC} Session${RESET}"
   fi
 
   local box_title="Load Project"
   [[ "$USE" == "default" ]] && box_title="Default Project"
-  printf "\033[1;1H%s" "$(boxer "$BORDERC" "$body" "${HEADERC}${box_title}${RESET}" "$(( cols - 4 ))")"
+  printf "\033[1;1H%s" "$(boxer -L "$BORDERC" "$body" "${HEADERC}${box_title}${RESET}" "$(( cols - 4 ))")"
 }
 
 to_project_view() {

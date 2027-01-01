@@ -83,7 +83,6 @@ load_themes() {
 
 draw_menu() {
   local selected="${1:-0}"
-  ac
   local count="${#MENU[@]}" cols rows body="" line i
   cols="$(tput cols)"
   rows="$(tput lines)"
@@ -108,16 +107,16 @@ draw_menu() {
     local num=$(( i + 1 ))
     printf -v line "%b%b  ${BRACKETC}[${KEYC}%d${BRACKETC}]${RESET}  %b  %b%s${RESET}  %b%-18s${RESET}" \
       "$cursor" "$star" "$num" "$swatch" "$mode_color" "$mode_glyph" "$name_style" "$raw_name"
-    body+="${line}"$'\n'
+    body+="  ${line}"$'\n'
   done
 
-  local used=$(( count + 4 ))
+  local used=$(( count + 6 ))
   for (( i = used; i < rows; i++ )); do
     body+=" "$'\n'
   done
-  body+="${MUTEDC}[↑/↓] Move  [1-$count] Jump  [ENTER] View  [SPACE] Pick  [ESC] Quit${RESET}"
+  body+="  ${MUTEDC}[↑/↓] Move  [1-$count] Jump  [ENTER] View  [SPACE] Pick  [ESC] Quit${RESET}"
 
-  printf "\033[1;1H%s" "$(boxer "$BORDERC" "$body" "${HEADERC}Select Color Theme${RESET}" "$(( cols - 4 ))")"
+  printf "\033[1;1H%s" "$(boxer -L "$BORDERC" "$body" "${HEADERC}Select Color Theme${RESET}" "$(( cols - 4 ))")"
 }
 
 show_preview() {
@@ -142,7 +141,7 @@ show_preview() {
   local vals=("$h_c" "$tag_c" "$acc_c" "$key_c" "$ico_c" "$btn_c")
   for (( i = 0; i < ${#labels[@]}; i++ )); do
     printf -v line "  %s%-14s%s %b%s%s %s" "${MUTEDC}" "${labels[$i]}" "${RESET}" "$(hex_fg "${vals[$i]}")" "$ico_swatch" "${RESET}" "${vals[$i]}"
-    body+="${line}"$'\n'
+    body+="  ${line}"$'\n'
   done
 
   local used=$(( ${#labels[@]} + 4 ))
